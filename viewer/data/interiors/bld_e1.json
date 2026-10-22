@@ -1,0 +1,81 @@
+{
+  "_note": "Indicative interior layout of Engineering Building 2 (bld_e1). NOT a survey. First floor: rooms and their order follow the hand-drawn plan (Oct 2026), read with the top of the sheet = east (the spine): the left column is the north wing (toilets, 104, 105, 104, 105, lockers, 105, stair; across the corridor 106, lockers, 106), the right column is the south wing (toilet, lockers, 101, 102, lockers, a crossed-out room; across the corridor 103, lockers, 103, Lab 1); \"loc\" on the sketch = a locker row along the corridor. East row of the spine, as corrected by the faculty: Smart System Lab in the east bump, Hall 101 and Lab 2 next to it with open space between them. Repeated numbers are kept as drawn. Finishes follow the two walk-through videos. Ground floor: same scheme as Engineering Building 1, room uses estimated. Coordinates are local ENU metres (x = East, y = North), the same frame as data/osm_footprints_local.json. Rect = [x0, y0, x1, y1]. \"split\": n draws n equal rooms with one label. \"door\": n|s|e|w is the wall with the doorway (one per split room); \"front\": n|s|e|w is the wall the seats face (board/screen); \"tables\": an open area furnished with study tables.",
+  "building_id": "bld_e1",
+  "footprint": [[124.09, 32.2], [124.83, 12.35], [158.84, 13.58], [159.35, -0.42], [124.31, -1.69], [125.01, -20.43], [128.84, -20.29], [128.92, -22.67], [176.76, -20.93], [176.66, -18.14], [183.82, -17.87], [183.61, -12.27], [182.33, -12.32], [182.11, -6.38], [183.9, -6.31], [183.74, -1.82], [177.09, -2.06], [176.04, 26.44], [176.55, 26.45], [176.27, 34.09]],
+  "wall_height": 3.0,
+  "floors": [
+    {
+      "id": "G", "name_en": "Ground floor", "name_ar": "الدور الأرضي", "level": 0.6,
+      "entrances": [
+        {"at": [159.1, 6.0], "width": 3.5, "name_en": "Main entrance", "name_ar": "المدخل الرئيسي"}
+      ],
+      "rooms": [
+        { "id": "lobby", "kind": "lobby", "rect": [159.6, -1.9, 175.8, 13.8], "open": true, "desk": "e", "name_en": "Lobby", "name_ar": "اللوبي" },
+        { "id": "stair_n", "kind": "stair", "rect": [149, 14, 159, 21], "name_en": "Left stair", "name_ar": "السلم الشمال" },
+        { "id": "stair_s", "kind": "stair", "rect": [149, -9.3, 159, -2.3], "name_en": "Right stair", "name_ar": "السلم اليمين" },
+        { "id": "lifts_n", "kind": "lift", "rect": [161.5, 19, 165.5, 22], "split": 2, "name_en": "Lifts", "name_ar": "أسانسيرات" },
+        { "id": "lobby_n", "kind": "lobby", "rect": [159, 13.8, 175.8, 24], "open": true, "nolabel": true, "name_en": "Lift lobby", "name_ar": "لوبي الأسانسيرات" },
+        { "id": "lobby_s", "kind": "lobby", "rect": [159, -12.5, 175.8, -1.9], "open": true, "nolabel": true, "name_en": "Lift lobby", "name_ar": "لوبي الأسانسيرات" },
+        { "id": "corr_n", "kind": "lobby", "rect": [134, 21, 159, 24.2], "open": true, "nolabel": true, "name_en": "Corridor", "name_ar": "طرقة" },
+        { "id": "corr_s", "kind": "lobby", "rect": [134, -12.5, 159, -9.3], "open": true, "nolabel": true, "name_en": "Corridor", "name_ar": "طرقة" },
+        { "id": "cafeteria", "kind": "cafe", "rect": [163.3, 24, 175.8, 31.6], "door": "s", "name_en": "Cafeteria", "name_ar": "الكافتريا" },
+        { "id": "wc_m", "kind": "wc", "rect": [156, 24, 163.3, 31.6], "door": "s", "name_en": "Men's WC", "name_ar": "حمام الرجال" },
+        { "id": "student_affairs", "kind": "office", "rect": [134, 24, 156, 31.6], "split": 3, "door": "s", "name_en": "Student affairs", "name_ar": "شئون الطلاب" },
+        { "id": "off_n_in", "kind": "office", "rect": [134, 14, 149, 21], "split": 2, "door": "n", "name_en": "Admin offices", "name_ar": "مكاتب إدارية" },
+        { "id": "prayer_m", "kind": "service", "rect": [125.2, 14, 134, 31.4], "door": "e", "name_en": "Prayer room", "name_ar": "المصلى" },
+        { "id": "wc_f", "kind": "wc", "rect": [156.5, -20.6, 163.3, -12.5], "door": "n", "name_en": "Women's WC", "name_ar": "حمام البنات" },
+        { "id": "dean", "kind": "office", "rect": [134, -20.6, 156.5, -12.5], "split": 3, "door": "n", "name_en": "Dean's offices", "name_ar": "مكاتب العمادة" },
+        { "id": "off_s_in", "kind": "office", "rect": [134, -9.3, 149, -2.1], "split": 2, "door": "s", "name_en": "Admin offices", "name_ar": "مكاتب إدارية" },
+        { "id": "meeting", "kind": "hall", "rect": [125.5, -20.3, 134, -2.1], "door": "e", "front": "w", "name_en": "Meeting room", "name_ar": "قاعة الاجتماعات" },
+        { "id": "services", "kind": "office", "rect": [163.3, -20.6, 176.4, -12.5], "door": "n", "name_en": "Student services", "name_ar": "خدمات الطلاب" },
+        { "id": "ele_room_g", "kind": "service", "rect": [177.2, -17.6, 183.3, -2.4], "door": "w", "name_en": "Electrical room", "name_ar": "غرفة الكهربا" }
+      ]
+    },
+    {
+      "id": "1", "name_en": "First floor", "name_ar": "الدور الأول", "level": 5.1,
+      "rooms": [
+        { "id": "stair_n", "kind": "stair", "rect": [149, 14, 159, 21], "name_en": "Left stair", "name_ar": "السلم الشمال" },
+        { "id": "stair_s", "kind": "stair", "rect": [149, -9.3, 159, -2.3], "name_en": "Right stair", "name_ar": "السلم اليمين" },
+        { "id": "lifts_n", "kind": "lift", "rect": [161.5, 19, 165.5, 22], "split": 2, "name_en": "Lifts", "name_ar": "أسانسيرات" },
+        { "id": "lobby_n", "kind": "lobby", "rect": [159, 13.8, 175.8, 24.2], "open": true, "name_en": "Lift lobby", "name_ar": "لوبي الأسانسيرات" },
+        { "id": "lobby_ne", "kind": "lobby", "rect": [165, 24.2, 175.8, 31.8], "open": true, "nolabel": true, "name_en": "Lockers area", "name_ar": "مساحة اللوكرز" },
+        { "id": "lockers_ne", "kind": "locker", "rect": [166, 31.2, 175, 31.8], "open": true, "nolabel": true, "name_en": "Lockers", "name_ar": "لوكرز" },
+        { "id": "gallery", "kind": "lobby", "rect": [159, 1.5, 166, 13.8], "open": true, "nolabel": true, "name_en": "Gallery", "name_ar": "ممر بدرابزين" },
+        { "id": "void", "kind": "void", "rect": [160.5, 4, 163.5, 12.5], "name_en": "Open to the lobby below", "name_ar": "مفتوح على اللوبي اللي تحت" },
+        { "id": "lobby_s", "kind": "lobby", "rect": [159, -12.6, 166, 1.5], "open": true, "nolabel": true, "name_en": "Lobby", "name_ar": "اللوبي" },
+        { "id": "lobby_se", "kind": "lobby", "rect": [165, -20.6, 176.4, -12.6], "open": true, "nolabel": true, "name_en": "Lockers area", "name_ar": "مساحة اللوكرز" },
+        { "id": "lockers_se", "kind": "locker", "rect": [166, -20.4, 175.5, -19.8], "open": true, "nolabel": true, "name_en": "Lockers", "name_ar": "لوكرز" },
+        { "id": "corr_n", "kind": "lobby", "rect": [124.6, 21, 159, 24.2], "open": true, "nolabel": true, "name_en": "Corridor", "name_ar": "طرقة" },
+        { "id": "corr_s", "kind": "lobby", "rect": [125.5, -12.6, 159, -9.3], "open": true, "nolabel": true, "name_en": "Corridor", "name_ar": "طرقة" },
+        { "id": "corr_e", "kind": "lobby", "rect": [166, -12.6, 177.2, -8.8], "open": true, "nolabel": true, "name_en": "Corridor", "name_ar": "طرقة" },
+        { "id": "lab_2", "kind": "lab", "rect": [166, 4.5, 175.8, 13], "door": "w", "front": "n", "name_en": "Lab 2", "name_ar": "معمل 2" },
+        { "id": "hall_101", "kind": "drawing", "rect": [166, -8.8, 175.8, 1.5], "door": "w", "name_en": "Hall 101", "name_ar": "صالة 101" },
+        { "id": "smart_lab", "kind": "lab", "rect": [177.2, -17.6, 183.3, -2.4], "door": "w", "front": "s", "name_en": "Smart System Lab", "name_ar": "Smart System Lab" },
+        { "id": "wc_n", "kind": "wc", "rect": [160.4, 24.2, 165, 31.8], "door": "s", "name_en": "Toilets", "name_ar": "حمامات" },
+        { "id": "room_104", "kind": "room", "rect": [155, 24.2, 160.4, 31.8], "door": "s", "front": "e", "name_en": "Room 104", "name_ar": "قاعة 104" },
+        { "id": "room_105", "kind": "room", "rect": [149.6, 24.2, 155, 31.8], "door": "s", "front": "e", "name_en": "Room 105", "name_ar": "قاعة 105" },
+        { "id": "room_104_b", "kind": "room", "rect": [144.2, 24.2, 149.6, 31.8], "door": "s", "front": "e", "name_en": "Room 104", "name_ar": "قاعة 104" },
+        { "id": "room_105_b", "kind": "room", "rect": [136.1, 24.2, 144.2, 31.8], "door": "s", "front": "e", "name_en": "Room 105", "name_ar": "قاعة 105" },
+        { "id": "lockers_n_out", "kind": "locker", "rect": [133.2, 23.6, 139, 24.2], "open": true, "nolabel": true, "name_en": "Lockers", "name_ar": "لوكرز" },
+        { "id": "room_105_c", "kind": "room", "rect": [128, 24.2, 136.1, 31.8], "door": "s", "front": "e", "name_en": "Room 105", "name_ar": "قاعة 105" },
+        { "id": "exit_n", "kind": "exit", "rect": [124.6, 24.2, 128, 31.8], "name_en": "Stair", "name_ar": "سلم" },
+        { "id": "room_106", "kind": "room", "rect": [136.1, 14, 144.2, 21], "door": "n", "front": "e", "name_en": "Room 106", "name_ar": "قاعة 106" },
+        { "id": "lockers_n_in", "kind": "locker", "rect": [133.2, 21, 139, 21.6], "open": true, "nolabel": true, "name_en": "Lockers", "name_ar": "لوكرز" },
+        { "id": "room_106_b", "kind": "room", "rect": [125.2, 14, 136.1, 21], "door": "n", "front": "e", "name_en": "Room 106", "name_ar": "قاعة 106" },
+        { "id": "lockers_n", "kind": "locker", "rect": [144.5, 21, 148.7, 21.6], "open": true, "nolabel": true, "name_en": "Lockers", "name_ar": "لوكرز" },
+        { "id": "wc_s", "kind": "wc", "rect": [160.4, -20.6, 165, -12.6], "door": "n", "name_en": "Toilet", "name_ar": "حمام" },
+        { "id": "lockers_s_out_e", "kind": "locker", "rect": [157, -12.6, 160.2, -12], "open": true, "nolabel": true, "name_en": "Lockers", "name_ar": "لوكرز" },
+        { "id": "room_101", "kind": "room", "rect": [151.7, -20.6, 160.4, -12.6], "door": "n", "front": "e", "name_en": "Room 101", "name_ar": "قاعة 101" },
+        { "id": "room_102", "kind": "room", "rect": [143, -20.6, 151.7, -12.6], "door": "n", "front": "e", "name_en": "Room 102", "name_ar": "قاعة 102" },
+        { "id": "lockers_s_out_w", "kind": "locker", "rect": [139.2, -12.6, 142.8, -12], "open": true, "nolabel": true, "name_en": "Lockers", "name_ar": "لوكرز" },
+        { "id": "room_s_x", "kind": "room", "rect": [133.4, -20.6, 143, -12.6], "door": "n", "front": "e", "name_en": "Room (crossed out on the sketch)", "name_ar": "أوضة" },
+        { "id": "store_s", "kind": "service", "rect": [129, -20.4, 133.4, -12.6], "door": "n", "name_en": "Storage", "name_ar": "مخزن" },
+        { "id": "room_103", "kind": "room", "rect": [141.5, -9.3, 149, -2.1], "door": "s", "front": "e", "name_en": "Room 103", "name_ar": "قاعة 103" },
+        { "id": "lockers_s_in", "kind": "locker", "rect": [138.6, -9.9, 144.2, -9.3], "open": true, "nolabel": true, "name_en": "Lockers", "name_ar": "لوكرز" },
+        { "id": "room_103_b", "kind": "room", "rect": [133.4, -9.3, 141.5, -2.1], "door": "s", "front": "e", "name_en": "Room 103", "name_ar": "قاعة 103" },
+        { "id": "lab_1", "kind": "lab", "rect": [125.5, -9.3, 133.4, -2.1], "door": "s", "front": "e", "name_en": "Lab 1", "name_ar": "معمل 1" },
+        { "id": "lockers_s", "kind": "locker", "rect": [149.5, -9.9, 158.5, -9.3], "open": true, "nolabel": true, "name_en": "Lockers", "name_ar": "لوكرز" }
+      ]
+    }
+  ]
+}

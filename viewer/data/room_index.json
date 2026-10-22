@@ -1,5 +1,5 @@
 {
-  "_note": "Links the building and room names used by the EPNU CS Hub timetable (backend Seed/ReferenceData.cs) to model building IDs and interior rooms (data/interiors/*.json). Building names are matched first; 'unassigned' covers timetable rooms that have no building in the timetable (today the Level Two halls; Level One is set to Engineering Building 1), matched by room name only, so they are shown as assumed until the faculty confirms them. Floor = interior floor id.",
+  "_note": "Links the building and room names used by the EPNU CS Hub timetable (backend Seed/ReferenceData.cs) to model building IDs and interior rooms (data/interiors/*.json). Building names are matched first; 'unassigned' covers timetable rooms that have no building in the timetable (today the Level Two halls; Level One is set to Engineering Building 1), matched by room name only, so they are shown as assumed until the faculty confirms them. Floor = interior floor id. Engineering Building 2 (bld_e1) has its ground and first floor mapped so far; its Room 205 and Halls 1-4 are not on the indoor map yet.",
   "buildings": {
     "Main Building": "bld_main",
     "المبنى الرئيسي": "bld_main",
@@ -23,6 +23,25 @@
       "Room 204": { "floor": "2", "room": "room_204" },
       "Room 104": { "floor": "1", "room": "room_104" },
       "Room 106": { "floor": "1", "room": "room_106" }
+    },
+    "bld_e1": {
+      "Room 101": { "floor": "1", "room": "room_101" },
+      "Room 102": { "floor": "1", "room": "room_102" },
+      "Room 103": { "floor": "1", "room": "room_103" },
+      "Room 104": { "floor": "1", "room": "room_104" },
+      "Room 105": { "floor": "1", "room": "room_105" },
+      "Room 106": { "floor": "1", "room": "room_106" },
+      "Class Room 101": { "floor": "1", "room": "room_101" },
+      "Class Room 102": { "floor": "1", "room": "room_102" },
+      "Class Room 103": { "floor": "1", "room": "room_103" },
+      "Class Room 104": { "floor": "1", "room": "room_104" },
+      "Class Room 105": { "floor": "1", "room": "room_105" },
+      "Class Room 106": { "floor": "1", "room": "room_106" },
+      "Lab 1": { "floor": "1", "room": "lab_1" },
+      "Lab 2": { "floor": "1", "room": "lab_2" },
+      "Smart System Lab": { "floor": "1", "room": "smart_lab" },
+      "Hall 101": { "floor": "1", "room": "hall_101" },
+      "صالة 101": { "floor": "1", "room": "hall_101" }
     }
   },
   "unassigned": {

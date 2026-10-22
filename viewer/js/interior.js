@@ -2,22 +2,30 @@
 // Input coordinates are local ENU metres (x = East, y = North); three.js uses x = East, z = -North, y = up.
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { createFurnisher, furnishRoom, doorLeaves, roomCells } from './furniture.js';
 
-const KIND_COLOR = {
-  // light tints of the label / legend colours (css .room-label.kind-*)
-  lobby: 0xd9f2ee, cafe: 0xb5e8df, stair: 0xd5dbe3, wc: 0xcfe8fb, office: 0xf7e7b5,
-  lab: 0xfbd9bd, room: 0xcdeedd, drawing: 0xe2d3fa, hall: 0xc9dcfb,
-  lift: 0x9aa3ad, locker: 0xf0ece0, exit: 0xf4b4ae, pending: 0xf6e7a8, service: 0xefe3bd,
+// Floor finish per room kind, after the walk-through videos: polished beige tiles in rooms, the
+// terrazzo with dark-brown border bands in corridors and lobbies, grey tiles in WCs and stairs.
+// (Room types are told apart by the label colours, css .room-label.kind-*.)
+const KIND_FLOOR = {
+  lobby: 'terrazzo', cafe: 0xe4d6bd, stair: 0xcfc8bb, wc: 0xd6d9db, office: 0xe6dac4,
+  lab: 0xe3d7c2, room: 0xe8dcc6, drawing: 0xe8dcc6, hall: 0xe3d5bd,
+  lift: 0x9aa3ad, locker: 0xe9e2cf, exit: 0xcfc8bb, pending: 0xe8dcc6, service: 0xdcd3c3,
 };
+const LIFT = 0x9aa3ad, LOCKER = 0xe9e2cf;
 const SLAB = 0.25, WALL_T = 0.2, EXT_T = 0.35;
+// cream paint above a beige-marble dado with a darker cap, as on every wall in the videos
+const PAINT = 0xf1e7d3, DADO = 0xcdb594, DADO_CAP = 0x8f735a, DADO_H = 1.2;
 
 const matCache = new Map();
 function mat(color) {
   if (!matCache.has(color)) matCache.set(color, new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0 }));
   return matCache.get(color);
 }
+const glassMat = new THREE.MeshStandardMaterial({ color: 0x9fbfd3, roughness: 0.15, metalness: 0.35, transparent: true, opacity: 0.75 });
 
-// wall segment between two ENU points, sitting on y = 0 of its floor group
+// wall segment between two ENU points, sitting on y = 0 of its floor group;
+// full-height painted walls get the marble dado on both faces
 function wall(ax, ay, bx, by, h, t, material) {
   const dx = bx - ax, dz = -(by - ay); const len = Math.hypot(dx, dz);
   if (len < 0.05) return null;
@@ -25,6 +33,13 @@ function wall(ax, ay, bx, by, h, t, material) {
   m.position.set((ax + bx) / 2, h / 2, -(ay + by) / 2);
   m.rotation.y = -Math.atan2(dz, dx);
   m.receiveShadow = true;
+  if (material === mat(PAINT) && h > 2.5) {
+    const dado = new THREE.Mesh(new THREE.BoxGeometry(len + t, DADO_H, t + 0.03), mat(DADO));
+    dado.position.y = -h / 2 + DADO_H / 2;
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(len + t, 0.05, t + 0.05), mat(DADO_CAP));
+    cap.position.y = -h / 2 + DADO_H;
+    m.add(dado, cap);
+  }
   return m;
 }
 
@@ -34,12 +49,102 @@ function rectWalls(group, [x0, y0, x1, y1], h, material) {
   }
 }
 
-function floorPatch(group, [x0, y0, x1, y1], color) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), mat(color));
+// Walls of a room with a doorway (double door, 1.6 m) in its `side` wall for each of its cells
+// (split rooms get one door each): the wall is split around every gap, a lintel spans the gap
+// above the door height and both door leaves stand open into the room.
+const DOOR_W = 1.6, DOOR_H = 2.2;
+function rectWallsWithDoors(group, r, h, material, F) {
+  const [x0, y0, x1, y1] = r.rect;
+  const edges = { s: [x0, y0, x1, y0], e: [x1, y0, x1, y1], n: [x1, y1, x0, y1], w: [x0, y1, x0, y0] };
+  const doors = roomCells(r)
+    .map(([cx0, cy0, cx1, cy1]) => ({ s: [(cx0 + cx1) / 2, cy0], n: [(cx0 + cx1) / 2, cy1], e: [cx1, (cy0 + cy1) / 2], w: [cx0, (cy0 + cy1) / 2] })[r.door])
+    .filter(([x, y]) => (r.door === 'n' || r.door === 's') ? Math.abs(y - (r.door === 'n' ? y1 : y0)) < 0.01 : Math.abs(x - (r.door === 'e' ? x1 : x0)) < 0.01);
+  for (const [side, [a, b, c, d]] of Object.entries(edges)) {
+    const gaps = side === r.door ? doors.map((at) => ({ at, width: DOOR_W })) : [];
+    for (const [ax, ay, bx, by] of edgeWithGaps([a, b], [c, d], gaps)) {
+      const w = wall(ax, ay, bx, by, h, WALL_T, material); if (w) group.add(w);
+    }
+  }
+  const horiz = r.door === 'n' || r.door === 's';
+  for (const at of doors) {
+    const [ax, ay, bx, by] = horiz ? [at[0] - DOOR_W / 2, at[1], at[0] + DOOR_W / 2, at[1]] : [at[0], at[1] - DOOR_W / 2, at[0], at[1] + DOOR_W / 2];
+    const lintel = wall(ax, ay, bx, by, h - DOOR_H, WALL_T, material);
+    if (lintel) {
+      lintel.position.y = DOOR_H + (h - DOOR_H) / 2; group.add(lintel);
+      // glazed transom over the door (the classroom doors in the videos all have one)
+      const tr = new THREE.Mesh(new THREE.BoxGeometry(DOOR_W - 0.1, 0.5, WALL_T + 0.04), glassMat);
+      tr.position.copy(lintel.position).setY(DOOR_H + 0.35); tr.rotation.copy(lintel.rotation);
+      group.add(tr);
+    }
+    doorLeaves(F, r.door, at, DOOR_W, DOOR_H);
+  }
+}
+
+// Terrazzo as in the corridors of the videos: a beige field framed by a dark-brown band, with
+// brown-bordered panels repeating along a corridor every ~4 m. Drawn once per patch at its own
+// aspect ratio so the band keeps a real width (~0.35 m) whatever the patch size.
+function terrazzo(w, d) {
+  const PX = 24;                                  // pixels per metre
+  const cw = Math.max(32, Math.min(2048, Math.round(w * PX))), ch = Math.max(32, Math.min(2048, Math.round(d * PX)));
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+  const g = c.getContext('2d');
+  const sx = cw / w, sy = ch / d;
+  g.fillStyle = '#e4d3b4'; g.fillRect(0, 0, cw, ch);
+  const band = (x, y, bw, bh, lw) => { g.lineWidth = lw * sx; g.strokeRect(x * sx, y * sy, bw * sx, bh * sy); };
+  g.strokeStyle = '#6e5444';
+  band(0.35, 0.35, w - 0.7, d - 0.7, 0.35);
+  const long = w >= d, L = long ? w : d, S = long ? d : w;
+  if (S > 1.6) {
+    const n = Math.max(1, Math.round((L - 1) / 4));
+    const step = (L - 1) / n;
+    g.strokeStyle = '#7d5f4c';
+    for (let i = 0; i < n; i++) {
+      const a = 0.5 + i * step + 0.45, len = step - 0.9, ins = Math.min(0.9, S * 0.25);
+      if (long) band(a, ins, len, d - 2 * ins, 0.28); else band(ins, a, w - 2 * ins, len, 0.28);
+    }
+  }
+  // fine stone speckle
+  for (let i = 0; i < cw * ch / 60; i++) {
+    g.fillStyle = Math.random() < 0.5 ? 'rgba(120,95,70,0.18)' : 'rgba(255,255,255,0.25)';
+    g.fillRect(Math.random() * cw, Math.random() * ch, 1.5, 1.5);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return new THREE.MeshStandardMaterial({ map: t, roughness: 0.35, metalness: 0.05 });
+}
+
+function floorPatch(group, [x0, y0, x1, y1], finish) {
+  const material = finish === 'terrazzo' ? terrazzo(x1 - x0, y1 - y0) : new THREE.MeshStandardMaterial({ color: finish, roughness: 0.45, metalness: 0.02 });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), material);
   m.rotation.x = -Math.PI / 2;
   m.position.set((x0 + x1) / 2, 0.02, -(y0 + y1) / 2);
   m.receiveShadow = true;
   group.add(m);
+}
+
+// Windows along the exterior walls (the rooms in the videos each have a large white-framed window):
+// a white frame and a glass pane set through the wall, every ~3.6 m, sill at 0.9 m.
+function exteriorWindows(group, segs) {
+  const frames = [], panes = [];
+  for (const [ax, ay, bx, by] of segs) {
+    const len = Math.hypot(bx - ax, by - ay);
+    const n = Math.floor((len - 0.8) / 3.6);
+    if (n < 1) continue;
+    const ang = -Math.atan2(-(by - ay), bx - ax);
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n;
+      const p = [ax + (bx - ax) * t, ay + (by - ay) * t];
+      frames.push([p, ang]); panes.push([p, ang]);
+    }
+  }
+  const put = (list, geo, material) => {
+    if (!list.length) return;
+    const im = new THREE.InstancedMesh(geo, material, list.length);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
+    list.forEach(([[x, y], ang], i) => im.setMatrixAt(i, m.compose(new THREE.Vector3(x, 0.9 + 0.8, -y), q.setFromAxisAngle(up, ang), one)));
+    group.add(im);
+  };
+  put(frames, new THREE.BoxGeometry(2.0, 1.75, EXT_T + 0.06), mat(0xf7f7f4));
+  put(panes, new THREE.BoxGeometry(1.8, 1.55, EXT_T + 0.1), glassMat);
 }
 
 // A real stairwell flight pair (switchback): flight A climbs one lane to a half-landing,
@@ -243,25 +348,29 @@ export function buildInterior(data) {
     }
     const slab = new THREE.Mesh(geo, mat(0xece6da)); slab.position.y = -SLAB; slab.receiveShadow = true; g.add(slab);
 
-    const extMat = mat(0xe2d6c0);
     const fp = data.footprint;
+    const extSegs = [];
     for (let i = 0; i < fp.length; i++) {
-      for (const [ax, ay, bx, by] of edgeWithGaps(fp[i], fp[(i + 1) % fp.length], f.entrances || [])) {
-        const w = wall(ax, ay, bx, by, h, EXT_T, extMat); if (w) g.add(w);
+      for (const seg of edgeWithGaps(fp[i], fp[(i + 1) % fp.length], f.entrances || [])) {
+        const w = wall(...seg, h, EXT_T, mat(PAINT)); if (w) { g.add(w); extSegs.push(seg); }
       }
     }
+    exteriorWindows(g, extSegs);
 
     const labels = [];
-    const wallMat = mat(0xf7f3ec);
+    const wallMat = mat(PAINT);
+    const furniture = createFurnisher();
     for (const r of f.rooms) {
       const [x0, y0, x1, y1] = r.rect;
       if (r.kind === 'void') rectWalls(g, r.rect, 1.1, mat(0xb8bcc2));   // railing
-      else floorPatch(g, r.rect, KIND_COLOR[r.kind] ?? KIND_COLOR.room);
+      else floorPatch(g, r.rect, KIND_FLOOR[r.kind] ?? KIND_FLOOR.room);
       if (!r.open && r.kind !== 'void') {
         // stairwell rooms get a real open door named for their floor, instead of a blank wall
         if (r.kind === 'stair') labels.push(stairDoor(g, r.rect, h, wallMat, f.name_en, f.name_ar));
+        else if (r.door) rectWallsWithDoors(g, r, h, wallMat, furniture);
         else rectWalls(g, r.rect, h, wallMat);
       }
+      furnishRoom(furniture, r);
       if (r.split > 1) {
         const alongX = (x1 - x0) >= (y1 - y0);
         for (let k = 1; k < r.split; k++) {
@@ -280,7 +389,7 @@ export function buildInterior(data) {
       }
       if (r.kind === 'locker' || r.kind === 'lift') {   // solid blocks: locker rows, lift shafts
         const bh = r.kind === 'locker' ? 1.8 : h;
-        const b = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, bh, y1 - y0), mat(KIND_COLOR[r.kind]));
+        const b = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, bh, y1 - y0), mat(r.kind === 'locker' ? LOCKER : LIFT));
         b.position.set((x0 + x1) / 2, bh / 2, -(y0 + y1) / 2); b.receiveShadow = true; g.add(b);
       }
       if (r.nolabel) continue;
@@ -294,6 +403,7 @@ export function buildInterior(data) {
       lab.position.set(e.at[0] + ox, 1.5, -(e.at[1] + oy));
       g.add(lab); labels.push(lab);
     }
+    furniture.build(g);
     root.add(g);
     return { id: f.id, name_en: f.name_en, name_ar: f.name_ar, level: f.level, group: g, labels };
   });

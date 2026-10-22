@@ -69,6 +69,35 @@ function stairSide(stair, north) {
   return north ? 'left' : 'right';
 }
 
+/**
+ * Walk-in points for a room with a doorway ("door": n|s|e|w): along the corridor the door opens onto
+ * (entered at its end nearest `from`), out in front of the door, through it, then into the room.
+ * Rooms without a door are walked to directly.
+ */
+function doorApproach(room, rooms, from) {
+  const [x0, y0, x1, y1] = room.rect;
+  const [cx, cy] = centre(room.rect);
+  if (!room.door) return [];
+  const at = { n: [cx, y1], s: [cx, y0], e: [x1, cy], w: [x0, cy] }[room.door];
+  const out = { n: [0, 1], s: [0, -1], e: [1, 0], w: [-1, 0] }[room.door];
+  const outside = [at[0] + out[0] * 1.2, at[1] + out[1] * 1.2];
+  const inside = [at[0] - out[0] * 1.2, at[1] - out[1] * 1.2];
+  const inRect = ([px, py], [a, b, c, d]) => px >= a - 0.01 && px <= c + 0.01 && py >= b - 0.01 && py <= d + 0.01;
+  const corr = rooms.find((x) => x.id.startsWith('corr') && inRect(outside, x.rect));
+  const pts = [];
+  if (corr) {
+    const [a, b, c, d] = corr.rect;
+    const alongX = (c - a) >= (d - b);
+    const mid = alongX ? (b + d) / 2 : (a + c) / 2;
+    // enter from just beyond the corridor's open end, so the walk never cuts a corner wall
+    const ends = alongX ? [[a - 1, mid], [c + 1, mid]] : [[mid, b - 1], [mid, d + 1]];
+    const near = ends.reduce((p, q) => (Math.hypot(q[0] - from[0], q[1] - from[1]) < Math.hypot(p[0] - from[0], p[1] - from[1]) ? q : p));
+    pts.push(near, alongX ? [outside[0], mid] : [mid, outside[1]]);
+  }
+  pts.push(outside, inside);
+  return pts;
+}
+
 function shortestPath(net, from, to) {
   const dist = new Map([[from, 0]]); const prev = new Map(); const todo = new Set(Object.keys(net.nodes));
   const adj = new Map();
@@ -250,9 +279,16 @@ export function createRouter({ scene, getItem, getInterior, net, index }) {
             }
           }
           if (blocked) notes.push(t.noStairs);
-          // the destination-floor instruction starts as the walker leaves the stairwell for the room
-          if (floorLobby) add(centre(floorLobby.rect), fy, floorStep, floorIndex, 'in');
+          // the destination-floor instruction starts as the walker leaves the stairwell for the room;
+          // a room off a corridor is walked to straight from the stair door, without crossing the lobby
+          const last = track[track.length - 1].p;
+          const approach = doorApproach(target, f.rooms, [last.x, -last.z]);
+          const viaCorridor = approach.length > 2;
+          if (floorLobby && !viaCorridor) add(centre(floorLobby.rect), fy, floorStep, floorIndex, 'in');
           if (foyer) add(centre(foyer.rect), fy, floorStep, floorIndex, 'in');
+          for (const p of viaCorridor ? approach : doorApproach(target, f.rooms, foyer ? centre(foyer.rect) : floorLobby ? centre(floorLobby.rect) : [tx, ty])) {
+            add(p, fy, floorStep, floorIndex, 'in');
+          }
           add([tx, ty], fy, floorStep, floorIndex, 'in');
         } else {
           const turn = turnSide(entrance.at, gLobby ? centre(gLobby.rect) : entrance.at, [tx, ty]);
@@ -260,6 +296,7 @@ export function createRouter({ scene, getItem, getInterior, net, index }) {
           addStep(t.groundTurn(turn, roomName), ['enter', turnCue(turn)]);
           add(entrance.at, gy, groundStep, 0, 'in');
           if (gLobby) add(centre(gLobby.rect), gy, groundStep, 0, 'in');
+          for (const p of doorApproach(target, ground.rooms, gLobby ? centre(gLobby.rect) : entrance.at)) add(p, gy, groundStep, 0, 'in');
           add([tx, ty], gy, groundStep, 0, 'in');
         }
       } else {
