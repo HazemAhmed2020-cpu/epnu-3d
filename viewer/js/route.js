@@ -240,6 +240,44 @@ function buildFloorObstacleField(interiorData, floorData, allowedRoomIds = new S
 }
 
 // Deterministic 0.4m A* corridor pathfinder + visibility string-pulling smoother
+
+/**
+ * A doorway's geometric "inside" point is 2.1 m past the threshold, which for a lecture hall lands on
+ * a seat row and for an office on a desk. Standing there is a collision violation, and a reverse route
+ * that *starts* at that point begins life embedded 0.38 m inside furniture and never gets swept out.
+ * Walk back along the door axis (and, failing that, sideways across the doorway) until the capsule has
+ * standing room, preferring points closest to the original inside position.
+ */
+function clearArrivalPoint(portal, floorLevel, floorIndex, collisionWorld, notes = []) {
+  if (!collisionWorld || !portal || !portal.threshold || !portal.inside) return portal;
+  // `auditPoint(wx, wy, wz, floorHint)` — plan Y maps onto world -Z, `footY` is the walker's sole height.
+  const footY = floorLevel + FLOOR_PATCH_Y;
+  const audit = (x, y) => collisionWorld.auditPoint(x, footY, -y, Math.max(0, floorIndex)).maxPenetration;
+  const [tx, ty] = portal.threshold;
+  const [ix, iy] = portal.inside;
+  if (audit(ix, iy) <= 0.001) return portal;
+
+  const dx = ix - tx, dy = iy - ty;
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len, uy = dy / len;      // inward door axis
+  const px = -uy, py = ux;                 // lateral across the doorway
+
+  const candidates = [];
+  // 1. creep back towards the threshold along the door axis
+  for (let t = 0.9; t >= 0.25; t -= 0.1) candidates.push([tx + dx * t, ty + dy * t]);
+  // 2. then try the same depths shifted sideways (doorway is ~1.55 m wide)
+  for (const off of [0.45, -0.45, 0.8, -0.8]) {
+    for (let t = 0.9; t >= 0.35; t -= 0.1) candidates.push([tx + dx * t + px * off, ty + dy * t + py * off]);
+  }
+  for (const [cx, cy] of candidates) {
+    if (audit(cx, cy) <= 0.001) {
+      notes.push(`Arrival point adjusted ${(Math.hypot(cx - ix, cy - iy)).toFixed(2)} m to clear furniture.`);
+      return { ...portal, inside: [cx, cy] };
+    }
+  }
+  return portal;
+}
+
 function planCollisionFreeWalk(interiorData, floorData, startXY, goalXY, allowedRoomIds = new Set(), collisionWorld = null, floorIndex = 0) {
   const field = buildFloorObstacleField(interiorData, floorData, allowedRoomIds, collisionWorld, floorIndex);
   if (field.segmentClear(startXY, goalXY, 0.25)) return [startXY, goalXY];
@@ -592,7 +630,7 @@ export function createRouter({ scene, getItem, getInterior, net, index }) {
       const [tx, ty] = centre(target.rect);
       const gy = ground.level + FLOOR_PATCH_Y;
       const insideVestibule = [entrance.at[0] + 2.2, entrance.at[1]];
-      const portal = roomDoorPortal(data, f, target);
+      const portal = clearArrivalPoint(roomDoorPortal(data, f, target), f.level, floorIndex, interior.collisionWorld, notes);
 
       if (floorIndex > 0) {
         const gSpine = ground.rooms.find((x) => x.id === 'spine' || x.id === 'lobby');
@@ -774,7 +812,13 @@ export function createRouter({ scene, getItem, getInterior, net, index }) {
       if (!sub.curves.length) return null;
       const mesh = new THREE.Mesh(
         new THREE.TubeGeometry(sub, Math.max(32, Math.round(sub.getLength() / 2)), 0.42, 8, false),
-        new THREE.MeshBasicMaterial({ color: ROUTE_COLOR, transparent: true, opacity: 0.85, depthTest: false }),
+        // The ribbon must respect depth: a see-through tube painted over every wall reads as a line drawn
+        // on the screen instead of a path in the building. Keep depth testing on, skip depth writes so the
+        // two concentric tubes do not fight each other, and nudge the fragments towards the camera.
+        new THREE.MeshBasicMaterial({
+          color: ROUTE_COLOR, transparent: true, opacity: 0.85,
+          depthTest: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+        }),
       );
       mesh.name = name;
       mesh.renderOrder = 20;
@@ -825,6 +869,7 @@ export function createRouter({ scene, getItem, getInterior, net, index }) {
       ok: true,
       buildingId: r.buildingId,
       floorIndex,
+      reverse: Boolean(req.reverse),
       roomId: r.roomId,
       targetRect,
       steps,

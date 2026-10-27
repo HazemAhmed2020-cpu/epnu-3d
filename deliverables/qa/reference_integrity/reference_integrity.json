@@ -1,0 +1,3206 @@
+{
+ "reference": "origin/feature/campus-directions-tour",
+ "snapshot": "bc9be60",
+ "checks": [
+  {
+   "name": "P5_reference_branch_present_and_readable (no silent skip)",
+   "ok": true,
+   "detail": ".git=True ref=origin/feature/campus-directions-tour rev=87943d72e5824ae8c0e8b8df1a82b6bfe8da465f"
+  },
+  {
+   "name": "P5_snap_to_wall_commit_present",
+   "ok": true,
+   "detail": "bc9be60"
+  },
+  {
+   "name": "P5_bld_e2_floor_ids_identical_to_reference",
+   "ok": true,
+   "detail": "['G', '1', '2', '3'] vs ['G', '1', '2', '3']"
+  },
+  {
+   "name": "P5_bld_e2_no_room_lost_after_the_approved_snap_commit",
+   "ok": true,
+   "detail": "removed=[] added=0"
+  },
+  {
+   "name": "P5_bld_e2_room_counts_reconcile_with_baseline_plus_documented_changes",
+   "ok": true,
+   "detail": "G:14+0-0=14 1:29+0-0=29 2:25+0-0=25 3:21+0-0=21"
+  },
+  {
+   "name": "P5_bld_e2_surviving_room_ids_bilingual_names_and_relative_order_unchanged",
+   "ok": true,
+   "detail": "89 surviving rooms on shared storeys, differences=0"
+  },
+  {
+   "name": "P5_bld_e2_every_rect_change_explained_by_bc9be60",
+   "ok": true,
+   "detail": "55 rect deltas, all byte-identical to bc9be60; unexplained=0"
+  },
+  {
+   "name": "P5_bld_e1_no_storey_lost_vs_baseline (extra storeys treated as documented additions)",
+   "ok": true,
+   "detail": "baseline floors=['G', '1'] current=['G', '1', '2', '3'] lost=[] added=['2', '3']"
+  },
+  {
+   "name": "P5_bld_e1_no_room_lost_after_the_approved_snap_commit",
+   "ok": true,
+   "detail": "removed=[['1', 'room_103_b']] added=41"
+  },
+  {
+   "name": "P5_bld_e1_room_counts_reconcile_with_baseline_plus_documented_changes",
+   "ok": true,
+   "detail": "G:19+0-0=19 1:41+0-1=40"
+  },
+  {
+   "name": "P5_bld_e1_surviving_room_ids_bilingual_names_and_relative_order_unchanged",
+   "ok": true,
+   "detail": "59 surviving rooms on shared storeys, differences=0"
+  },
+  {
+   "name": "P5_bld_e1_every_rect_change_explained_by_bc9be60",
+   "ok": true,
+   "detail": "43 rect deltas, all byte-identical to bc9be60; unexplained=0"
+  },
+  {
+   "name": "P5_destination_registry_preserves_every_reference_destination",
+   "ok": true,
+   "detail": "missing=[] added={'bld_e2': 2, 'bld_e1': 22}"
+  },
+  {
+   "name": "P5_every_destination_resolves_to_an_existing_room_and_floor",
+   "ok": true,
+   "detail": "35 destinations checked across ['bld_e2', 'bld_e1'], dead=[]"
+  },
+  {
+   "name": "P5_every_timetable_class_resolves_to_a_mapped_room",
+   "ok": true,
+   "detail": "114 classes across ['fall-2026.json', 'midterm-2026.json', 'spring-2027.json'], unresolved=0 []"
+  },
+  {
+   "name": "P5_campus_path_network_has_no_dangling_edges_or_orphan_nodes",
+   "ok": true,
+   "detail": "nodes=23 edges=23 dangling=[] orphans=[]"
+  },
+  {
+   "name": "P5_every_data_delta_has_a_named_committing_change",
+   "ok": true,
+   "detail": "unattributed=[]"
+  }
+ ],
+ "differences": [
+  {
+   "building": "bld_e2",
+   "floor": "1",
+   "room": "back_space_n",
+   "kind": "rect",
+   "from": [
+    125.3,
+    -47,
+    131,
+    -35.2
+   ],
+   "to": [
+    125.23,
+    -47,
+    131,
+    -35.0
+   ],
+   "snapshot_rect": [
+    125.23,
+    -47,
+    131,
+    -35.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "1",
+   "room": "big_room_s",
+   "kind": "rect",
+   "from": [
+    125.3,
+    -74.5,
+    137,
+    -70
+   ],
+   "to": [
+    125.3,
+    -74.5,
+    137,
+    -70.14
+   ],
+   "snapshot_rect": [
+    125.3,
+    -74.5,
+    137,
+    -70.14
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "1",
+   "room": "cls_s_in",
+   "kind": "rect",
+   "from": [
+    137,
+    -78.2,
+    148,
+    -70
+   ],
+   "to": [
+    137,
+    -78.2,
+    148,
+    -70.14
+   ],
+   "snapshot_rect": [
+    137,
+    -78.2,
+    148,
+    -70.14
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "1",
+   "room": "drawing_hall_4",
+   "kind": "rect",
+   "from": [
+    125.3,
+    -55,
+    133,
+    -47
+   ],
+   "to": [
+    125.23,
+    -55,
+    133,
+    -47
+   ],
+   "snapshot_rect": [
+    125.23,
+    -55,
+    133,
+    -47
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "1",
+   "room": "ele_room_2",
+   "kind": "rect",
+   "from": [
+    173.3,
+    -64,
+    176.3,
+    -60
+   ],
+   "to": [
+    173.3,
+    -64.0,
+    186.3,
+    -60.0
+   ],
+   "snapshot_rect": [
+    173.3,
+    -64.0,
+    186.3,
+    -60.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "1",
+   "room": "gallery",
+   "kind": "rect",
+   "from": [
+    169.5,
+    -70,
+    176.3,
+    -55
+   ],
+   "to": [
+    169.5,
+    -70.0,
+    186.91,
+    -55.0
+   ],
+   "snapshot_rect": [
+    169.5,
+    -70.0,
+    186.91,
+    -55.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "1",
+   "room": "lab_2",
+   "kind": "rect",
+   "from": [
+    152,
+    -43.5,
+    162.2,
+    -35.2
+   ],
+   "to": [
+    152,
+    -43.5,
+    162.2,
+    -35.0
+   ],
+   "snapshot_rect": [
+    152,
+    -43.5,
+    162.2,
+    -35.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "1",
+   "room": "lobby_n",
+   "kind": "rect",
+   "from": [
+    162.2,
+    -55,
+    176.3,
+    -43.5
+   ],
+   "to": [
+    162.2,
+    -55.0,
+    186.91,
+    -43.5
+   ],
+   "snapshot_rect": [
+    162.2,
+    -55.0,
+    186.91,
+    -43.5
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "1",
+   "room": "lobby_s",
+   "kind": "rect",
+   "from": [
+    162.2,
+    -81.2,
+    176.3,
+    -70
+   ],
+   "to": [
+    162.2,
+    -81.2,
+    186.91,
+    -70.0
+   ],
+   "snapshot_rect": [
+    162.2,
+    -81.2,
+    186.91,
+    -70.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "1",
+   "room": "room_104",
+   "kind": "rect",
+   "from": [
+    144.5,
+    -43.5,
+    152,
+    -35.2
+   ],
+   "to": [
+    144.5,
+    -43.5,
+    152,
+    -35.0
+   ],
+   "snapshot_rect": [
+    144.5,
+    -43.5,
+    152,
+    -35.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "1",
+   "room": "room_105",
+   "kind": "rect",
+   "from": [
+    137,
+    -43.5,
+    144.5,
+    -35.2
+   ],
+   "to": [
+    137,
+    -43.5,
+    144.5,
+    -35.0
+   ],
+   "snapshot_rect": [
+    137,
+    -43.5,
+    144.5,
+    -35.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "1",
+   "room": "room_106",
+   "kind": "rect",
+   "from": [
+    131,
+    -43.5,
+    137,
+    -35.2
+   ],
+   "to": [
+    131,
+    -43.5,
+    137,
+    -35.0
+   ],
+   "snapshot_rect": [
+    131,
+    -43.5,
+    137,
+    -35.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "1",
+   "room": "stair_n",
+   "kind": "rect",
+   "from": [
+    148,
+    -55,
+    158,
+    -46.5
+   ],
+   "to": [
+    148,
+    -55,
+    158.2,
+    -46.5
+   ],
+   "snapshot_rect": [
+    148,
+    -55,
+    158.2,
+    -46.5
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "1",
+   "room": "stair_s",
+   "kind": "rect",
+   "from": [
+    148,
+    -78.2,
+    158,
+    -70
+   ],
+   "to": [
+    148,
+    -78.2,
+    158.2,
+    -70.14
+   ],
+   "snapshot_rect": [
+    148,
+    -78.2,
+    158.2,
+    -70.14
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "1",
+   "room": "wc_n",
+   "kind": "rect",
+   "from": [
+    162.2,
+    -43.5,
+    167,
+    -35.2
+   ],
+   "to": [
+    162.2,
+    -43.5,
+    167,
+    -35.0
+   ],
+   "snapshot_rect": [
+    162.2,
+    -43.5,
+    167,
+    -35.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "2",
+   "room": "hall_1",
+   "kind": "rect",
+   "from": [
+    176.9,
+    -93.3,
+    187.3,
+    -83.7
+   ],
+   "to": [
+    176.9,
+    -93.36,
+    186.91,
+    -83.7
+   ],
+   "snapshot_rect": [
+    176.9,
+    -93.36,
+    186.91,
+    -83.7
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "2",
+   "room": "hall_1_b",
+   "kind": "rect",
+   "from": [
+    180,
+    -83.7,
+    187.3,
+    -71.3
+   ],
+   "to": [
+    180,
+    -83.7,
+    186.91,
+    -71.3
+   ],
+   "snapshot_rect": [
+    180,
+    -83.7,
+    186.91,
+    -71.3
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "2",
+   "room": "hall_1_foyer",
+   "kind": "rect",
+   "from": [
+    170,
+    -88.8,
+    176.9,
+    -81.2
+   ],
+   "to": [
+    170,
+    -89.02,
+    176.9,
+    -81.2
+   ],
+   "snapshot_rect": [
+    170,
+    -89.02,
+    176.9,
+    -81.2
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "2",
+   "room": "hall_2",
+   "kind": "rect",
+   "from": [
+    164,
+    -46,
+    176.3,
+    -35.2
+   ],
+   "to": [
+    164.0,
+    -46.0,
+    186.91,
+    -35.0
+   ],
+   "snapshot_rect": [
+    164.0,
+    -46.0,
+    186.91,
+    -35.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "2",
+   "room": "lab_n",
+   "kind": "rect",
+   "from": [
+    148,
+    -43.5,
+    158,
+    -35.2
+   ],
+   "to": [
+    148,
+    -43.5,
+    158,
+    -35.0
+   ],
+   "snapshot_rect": [
+    148,
+    -43.5,
+    158,
+    -35.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "2",
+   "room": "lab_s_in",
+   "kind": "rect",
+   "from": [
+    141,
+    -78.2,
+    148,
+    -70
+   ],
+   "to": [
+    141,
+    -78.2,
+    148,
+    -70.14
+   ],
+   "snapshot_rect": [
+    141,
+    -78.2,
+    148,
+    -70.14
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "2",
+   "room": "lobby_n",
+   "kind": "rect",
+   "from": [
+    162.2,
+    -55,
+    176.3,
+    -46
+   ],
+   "to": [
+    162.2,
+    -55.0,
+    186.91,
+    -46.0
+   ],
+   "snapshot_rect": [
+    162.2,
+    -55.0,
+    186.91,
+    -46.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "2",
+   "room": "lobby_s",
+   "kind": "rect",
+   "from": [
+    162.2,
+    -81.2,
+    176.3,
+    -70
+   ],
+   "to": [
+    162.2,
+    -81.2,
+    186.3,
+    -70.0
+   ],
+   "snapshot_rect": [
+    162.2,
+    -81.2,
+    186.3,
+    -70.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "2",
+   "room": "room_204",
+   "kind": "rect",
+   "from": [
+    135,
+    -78.2,
+    141,
+    -70
+   ],
+   "to": [
+    135,
+    -78.2,
+    141,
+    -70.14
+   ],
+   "snapshot_rect": [
+    135,
+    -78.2,
+    141,
+    -70.14
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "2",
+   "room": "room_w",
+   "kind": "rect",
+   "from": [
+    125.3,
+    -79.5,
+    133,
+    -70
+   ],
+   "to": [
+    125.3,
+    -79.5,
+    133,
+    -70.14
+   ],
+   "snapshot_rect": [
+    125.3,
+    -79.5,
+    133,
+    -70.14
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "2",
+   "room": "spine",
+   "kind": "rect",
+   "from": [
+    160.4,
+    -70,
+    176.3,
+    -55
+   ],
+   "to": [
+    160.34,
+    -70.0,
+    186.91,
+    -55.0
+   ],
+   "snapshot_rect": [
+    160.34,
+    -70.0,
+    186.91,
+    -55.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "2",
+   "room": "stair_n",
+   "kind": "rect",
+   "from": [
+    148,
+    -55,
+    158,
+    -46.5
+   ],
+   "to": [
+    148,
+    -55,
+    158.2,
+    -46.5
+   ],
+   "snapshot_rect": [
+    148,
+    -55,
+    158.2,
+    -46.5
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "2",
+   "room": "stair_s",
+   "kind": "rect",
+   "from": [
+    148,
+    -78.2,
+    158,
+    -70
+   ],
+   "to": [
+    148,
+    -78.2,
+    158.2,
+    -70.14
+   ],
+   "snapshot_rect": [
+    148,
+    -78.2,
+    158.2,
+    -70.14
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "2",
+   "room": "store_s3",
+   "kind": "rect",
+   "from": [
+    133,
+    -78.2,
+    135,
+    -70
+   ],
+   "to": [
+    133,
+    -78.2,
+    135,
+    -70.14
+   ],
+   "snapshot_rect": [
+    133,
+    -78.2,
+    135,
+    -70.14
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "2",
+   "room": "wc_m",
+   "kind": "rect",
+   "from": [
+    158,
+    -43.5,
+    164,
+    -35.2
+   ],
+   "to": [
+    158,
+    -43.5,
+    164,
+    -35.0
+   ],
+   "snapshot_rect": [
+    158,
+    -43.5,
+    164,
+    -35.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "3",
+   "room": "cls_n_in",
+   "kind": "rect",
+   "from": [
+    125.3,
+    -55,
+    148,
+    -46.5
+   ],
+   "to": [
+    125.23,
+    -55,
+    148,
+    -46.5
+   ],
+   "snapshot_rect": [
+    125.23,
+    -55,
+    148,
+    -46.5
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "3",
+   "room": "cls_n_out",
+   "kind": "rect",
+   "from": [
+    125.3,
+    -43.5,
+    158,
+    -35.2
+   ],
+   "to": [
+    125.23,
+    -43.5,
+    158,
+    -35.0
+   ],
+   "snapshot_rect": [
+    125.23,
+    -43.5,
+    158,
+    -35.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "3",
+   "room": "cls_s_in",
+   "kind": "rect",
+   "from": [
+    125.3,
+    -78.2,
+    148,
+    -70
+   ],
+   "to": [
+    125.3,
+    -78.2,
+    148,
+    -70.14
+   ],
+   "snapshot_rect": [
+    125.3,
+    -78.2,
+    148,
+    -70.14
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "3",
+   "room": "exit_s",
+   "kind": "rect",
+   "from": [
+    125.5,
+    -89,
+    130,
+    -81.2
+   ],
+   "to": [
+    125.3,
+    -89,
+    130,
+    -81.2
+   ],
+   "snapshot_rect": [
+    125.3,
+    -89,
+    130,
+    -81.2
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "3",
+   "room": "hall_3",
+   "kind": "rect",
+   "from": [
+    176.9,
+    -93.3,
+    187.3,
+    -83.7
+   ],
+   "to": [
+    176.9,
+    -93.36,
+    186.91,
+    -83.7
+   ],
+   "snapshot_rect": [
+    176.9,
+    -93.36,
+    186.91,
+    -83.7
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "3",
+   "room": "hall_3_b",
+   "kind": "rect",
+   "from": [
+    180,
+    -83.7,
+    187.3,
+    -71.3
+   ],
+   "to": [
+    180,
+    -83.7,
+    186.91,
+    -71.3
+   ],
+   "snapshot_rect": [
+    180,
+    -83.7,
+    186.91,
+    -71.3
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "3",
+   "room": "hall_3_foyer",
+   "kind": "rect",
+   "from": [
+    170,
+    -88.8,
+    176.9,
+    -81.2
+   ],
+   "to": [
+    170,
+    -89.02,
+    176.9,
+    -81.2
+   ],
+   "snapshot_rect": [
+    170,
+    -89.02,
+    176.9,
+    -81.2
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "3",
+   "room": "hall_4",
+   "kind": "rect",
+   "from": [
+    164,
+    -46,
+    176.3,
+    -35.2
+   ],
+   "to": [
+    164.0,
+    -46.0,
+    186.91,
+    -35.0
+   ],
+   "snapshot_rect": [
+    164.0,
+    -46.0,
+    186.91,
+    -35.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "3",
+   "room": "lobby_n",
+   "kind": "rect",
+   "from": [
+    162.2,
+    -55,
+    176.3,
+    -46
+   ],
+   "to": [
+    162.2,
+    -55.0,
+    186.91,
+    -46.0
+   ],
+   "snapshot_rect": [
+    162.2,
+    -55.0,
+    186.91,
+    -46.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "3",
+   "room": "lobby_s",
+   "kind": "rect",
+   "from": [
+    162.2,
+    -81.2,
+    176.3,
+    -70
+   ],
+   "to": [
+    162.2,
+    -81.2,
+    186.3,
+    -70.0
+   ],
+   "snapshot_rect": [
+    162.2,
+    -81.2,
+    186.3,
+    -70.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "3",
+   "room": "spine",
+   "kind": "rect",
+   "from": [
+    160.4,
+    -70,
+    176.3,
+    -55
+   ],
+   "to": [
+    160.34,
+    -70.0,
+    186.91,
+    -55.0
+   ],
+   "snapshot_rect": [
+    160.34,
+    -70.0,
+    186.91,
+    -55.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "3",
+   "room": "stair_n",
+   "kind": "rect",
+   "from": [
+    148,
+    -55,
+    158,
+    -46.5
+   ],
+   "to": [
+    148,
+    -55,
+    158.2,
+    -46.5
+   ],
+   "snapshot_rect": [
+    148,
+    -55,
+    158.2,
+    -46.5
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "3",
+   "room": "stair_s",
+   "kind": "rect",
+   "from": [
+    148,
+    -78.2,
+    158,
+    -70
+   ],
+   "to": [
+    148,
+    -78.2,
+    158.2,
+    -70.14
+   ],
+   "snapshot_rect": [
+    148,
+    -78.2,
+    158.2,
+    -70.14
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "3",
+   "room": "wc_n",
+   "kind": "rect",
+   "from": [
+    158,
+    -43.5,
+    164,
+    -35.2
+   ],
+   "to": [
+    158,
+    -43.5,
+    164,
+    -35.0
+   ],
+   "snapshot_rect": [
+    158,
+    -43.5,
+    164,
+    -35.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "G",
+   "room": "cafeteria",
+   "kind": "rect",
+   "from": [
+    164.5,
+    -78.2,
+    176.3,
+    -70
+   ],
+   "to": [
+    164.5,
+    -78.2,
+    186.91,
+    -70.0
+   ],
+   "snapshot_rect": [
+    164.5,
+    -78.2,
+    186.91,
+    -70.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "G",
+   "room": "lobby",
+   "kind": "rect",
+   "from": [
+    160.4,
+    -70,
+    176.3,
+    -55
+   ],
+   "to": [
+    160.34,
+    -70.0,
+    186.91,
+    -55.0
+   ],
+   "snapshot_rect": [
+    160.34,
+    -70.0,
+    186.91,
+    -55.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "G",
+   "room": "off_n_in",
+   "kind": "rect",
+   "from": [
+    125.3,
+    -55,
+    148,
+    -46.5
+   ],
+   "to": [
+    125.23,
+    -55,
+    148,
+    -46.5
+   ],
+   "snapshot_rect": [
+    125.23,
+    -55,
+    148,
+    -46.5
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "G",
+   "room": "off_n_out_e",
+   "kind": "rect",
+   "from": [
+    159.3,
+    -43.5,
+    176.3,
+    -35.2
+   ],
+   "to": [
+    159.3,
+    -43.5,
+    186.91,
+    -35.0
+   ],
+   "snapshot_rect": [
+    159.3,
+    -43.5,
+    186.91,
+    -35.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "G",
+   "room": "off_n_out_w",
+   "kind": "rect",
+   "from": [
+    125.3,
+    -43.5,
+    150.8,
+    -35.2
+   ],
+   "to": [
+    125.23,
+    -43.5,
+    150.8,
+    -35.0
+   ],
+   "snapshot_rect": [
+    125.23,
+    -43.5,
+    150.8,
+    -35.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "G",
+   "room": "off_s_in_e",
+   "kind": "rect",
+   "from": [
+    141.2,
+    -78.2,
+    148,
+    -70
+   ],
+   "to": [
+    141.2,
+    -78.2,
+    148,
+    -70.14
+   ],
+   "snapshot_rect": [
+    141.2,
+    -78.2,
+    148,
+    -70.14
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "G",
+   "room": "off_s_in_w",
+   "kind": "rect",
+   "from": [
+    125.3,
+    -78.2,
+    136.8,
+    -70
+   ],
+   "to": [
+    125.3,
+    -78.2,
+    136.8,
+    -70.14
+   ],
+   "snapshot_rect": [
+    125.3,
+    -78.2,
+    136.8,
+    -70.14
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "G",
+   "room": "off_s_out_w",
+   "kind": "rect",
+   "from": [
+    125.5,
+    -89,
+    150.8,
+    -81.2
+   ],
+   "to": [
+    125.3,
+    -89,
+    150.8,
+    -81.2
+   ],
+   "snapshot_rect": [
+    125.3,
+    -89,
+    150.8,
+    -81.2
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "G",
+   "room": "side_hall",
+   "kind": "rect",
+   "from": [
+    136.8,
+    -78.2,
+    141.2,
+    -70
+   ],
+   "to": [
+    136.8,
+    -78.2,
+    141.2,
+    -70.14
+   ],
+   "snapshot_rect": [
+    136.8,
+    -78.2,
+    141.2,
+    -70.14
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "G",
+   "room": "stair_s",
+   "kind": "rect",
+   "from": [
+    148,
+    -78.2,
+    158,
+    -70
+   ],
+   "to": [
+    148,
+    -78.2,
+    158,
+    -70.14
+   ],
+   "snapshot_rect": [
+    148,
+    -78.2,
+    158,
+    -70.14
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "floor": "G",
+   "room": "wc_m",
+   "kind": "rect",
+   "from": [
+    150.8,
+    -43.5,
+    159.3,
+    -35.2
+   ],
+   "to": [
+    150.8,
+    -43.5,
+    159.3,
+    -35.0
+   ],
+   "snapshot_rect": [
+    150.8,
+    -43.5,
+    159.3,
+    -35.0
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "2",
+   "kind": "floor_added",
+   "classification": "expected_change",
+   "detail": "storey added after b365852"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "3",
+   "kind": "floor_added",
+   "classification": "expected_change",
+   "detail": "storey added after b365852"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "room_103_b",
+   "kind": "room_removed",
+   "present_in_snap_commit": false,
+   "classification": "expected_change",
+   "detail": "already gone at bc9be60 — folded into a sibling room by that approved commit"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "2",
+   "room": "cls_n_in_w",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "2",
+   "room": "corr_e",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "2",
+   "room": "corr_n",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "2",
+   "room": "corr_s",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "2",
+   "room": "hall_1",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "2",
+   "room": "hall_1_ext",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "2",
+   "room": "hall_2",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "2",
+   "room": "lab_n",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "2",
+   "room": "lab_s_in",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "2",
+   "room": "lab_s_out",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "2",
+   "room": "lifts_n",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "2",
+   "room": "lobby_n",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "2",
+   "room": "lobby_s",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "2",
+   "room": "lockers_n",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "2",
+   "room": "lockers_s",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "2",
+   "room": "room_205",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "2",
+   "room": "spine",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "2",
+   "room": "stair_n",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "2",
+   "room": "stair_s",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "2",
+   "room": "wc_f",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "2",
+   "room": "wc_m",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "3",
+   "room": "cls_n_in",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "3",
+   "room": "cls_n_out",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "3",
+   "room": "cls_s_in",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "3",
+   "room": "cls_s_out",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "3",
+   "room": "corr_e",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "3",
+   "room": "corr_n",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "3",
+   "room": "corr_s",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "3",
+   "room": "hall_3",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "3",
+   "room": "hall_3_ext",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "3",
+   "room": "hall_4",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "3",
+   "room": "lifts_n",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "3",
+   "room": "lobby_n",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "3",
+   "room": "lobby_s",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "3",
+   "room": "lockers_n",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "3",
+   "room": "lockers_s",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "3",
+   "room": "spine",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "3",
+   "room": "stair_n",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "3",
+   "room": "stair_s",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "3",
+   "room": "wc_n",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "3",
+   "room": "wc_s",
+   "kind": "room_added",
+   "classification": "expected_change",
+   "detail": "room added after the baseline; see git log for the path"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "corr_e",
+   "kind": "rect",
+   "from": [
+    166,
+    -12.6,
+    177.2,
+    -8.8
+   ],
+   "to": [
+    166,
+    -12.6,
+    183.56,
+    -8.8
+   ],
+   "snapshot_rect": [
+    166,
+    -12.6,
+    183.56,
+    -8.8
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "corr_n",
+   "kind": "rect",
+   "from": [
+    124.6,
+    21,
+    159,
+    24.2
+   ],
+   "to": [
+    124.63,
+    21,
+    159,
+    24.2
+   ],
+   "snapshot_rect": [
+    124.63,
+    21,
+    159,
+    24.2
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "corr_s",
+   "kind": "rect",
+   "from": [
+    125.5,
+    -12.6,
+    159,
+    -9.3
+   ],
+   "to": [
+    124.83,
+    -12.6,
+    159,
+    -9.3
+   ],
+   "snapshot_rect": [
+    124.83,
+    -12.6,
+    159,
+    -9.3
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "exit_n",
+   "kind": "rect",
+   "from": [
+    124.6,
+    24.2,
+    128,
+    31.8
+   ],
+   "to": [
+    124.63,
+    24.2,
+    128,
+    33.1
+   ],
+   "snapshot_rect": [
+    124.63,
+    24.2,
+    128,
+    33.1
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "gallery",
+   "kind": "rect",
+   "from": [
+    159,
+    1.5,
+    166,
+    13.8
+   ],
+   "to": [
+    159.27,
+    1.5,
+    166,
+    13.8
+   ],
+   "snapshot_rect": [
+    159.27,
+    1.5,
+    166,
+    13.8
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "hall_101",
+   "kind": "rect",
+   "from": [
+    166,
+    -8.8,
+    175.8,
+    1.5
+   ],
+   "to": [
+    166,
+    -8.8,
+    183.56,
+    1.5
+   ],
+   "snapshot_rect": [
+    166,
+    -8.8,
+    183.56,
+    1.5
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "lab_1",
+   "kind": "rect",
+   "from": [
+    125.5,
+    -9.3,
+    133.4,
+    -2.1
+   ],
+   "to": [
+    124.83,
+    -9.3,
+    133.4,
+    -1.23
+   ],
+   "snapshot_rect": [
+    124.83,
+    -9.3,
+    133.4,
+    -1.23
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "lab_2",
+   "kind": "rect",
+   "from": [
+    166,
+    4.5,
+    175.8,
+    13
+   ],
+   "to": [
+    166,
+    4.5,
+    183.56,
+    13
+   ],
+   "snapshot_rect": [
+    166,
+    4.5,
+    183.56,
+    13
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "lobby_n",
+   "kind": "rect",
+   "from": [
+    159,
+    13.8,
+    175.8,
+    24.2
+   ],
+   "to": [
+    159,
+    13,
+    183.56,
+    24.2
+   ],
+   "snapshot_rect": [
+    159,
+    13,
+    183.56,
+    24.2
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "lobby_ne",
+   "kind": "rect",
+   "from": [
+    165,
+    24.2,
+    175.8,
+    31.8
+   ],
+   "to": [
+    165,
+    24.2,
+    183.56,
+    33.1
+   ],
+   "snapshot_rect": [
+    165,
+    24.2,
+    183.56,
+    33.1
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "lobby_se",
+   "kind": "rect",
+   "from": [
+    165,
+    -20.6,
+    176.4,
+    -12.6
+   ],
+   "to": [
+    165,
+    -21.5,
+    183.56,
+    -12.6
+   ],
+   "snapshot_rect": [
+    165,
+    -21.5,
+    183.56,
+    -12.6
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "lockers_se",
+   "kind": "rect",
+   "from": [
+    166,
+    -20.4,
+    175.5,
+    -19.8
+   ],
+   "to": [
+    166,
+    -20.4,
+    183.3,
+    -19.8
+   ],
+   "snapshot_rect": [
+    166,
+    -20.4,
+    183.3,
+    -19.8
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "room_101",
+   "kind": "rect",
+   "from": [
+    151.7,
+    -20.6,
+    160.4,
+    -12.6
+   ],
+   "to": [
+    151.7,
+    -21.5,
+    160.4,
+    -12.6
+   ],
+   "snapshot_rect": [
+    151.7,
+    -21.5,
+    160.4,
+    -12.6
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "room_102",
+   "kind": "rect",
+   "from": [
+    143,
+    -20.6,
+    151.7,
+    -12.6
+   ],
+   "to": [
+    143,
+    -21.5,
+    151.7,
+    -12.6
+   ],
+   "snapshot_rect": [
+    143,
+    -21.5,
+    151.7,
+    -12.6
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "room_103",
+   "kind": "rect",
+   "from": [
+    141.5,
+    -9.3,
+    149,
+    -2.1
+   ],
+   "to": [
+    133.4,
+    -9.3,
+    149,
+    -1.23
+   ],
+   "snapshot_rect": [
+    133.4,
+    -9.3,
+    149,
+    -1.23
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "room_104",
+   "kind": "rect",
+   "from": [
+    155,
+    24.2,
+    160.4,
+    31.8
+   ],
+   "to": [
+    155,
+    24.2,
+    160.4,
+    33.1
+   ],
+   "snapshot_rect": [
+    155,
+    24.2,
+    160.4,
+    33.1
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "room_104_b",
+   "kind": "rect",
+   "from": [
+    144.2,
+    24.2,
+    149.6,
+    31.8
+   ],
+   "to": [
+    144.2,
+    24.2,
+    149.6,
+    33.1
+   ],
+   "snapshot_rect": [
+    144.2,
+    24.2,
+    149.6,
+    33.1
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "room_105",
+   "kind": "rect",
+   "from": [
+    149.6,
+    24.2,
+    155,
+    31.8
+   ],
+   "to": [
+    149.6,
+    24.2,
+    155,
+    33.1
+   ],
+   "snapshot_rect": [
+    149.6,
+    24.2,
+    155,
+    33.1
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "room_105_b",
+   "kind": "rect",
+   "from": [
+    136.1,
+    24.2,
+    144.2,
+    31.8
+   ],
+   "to": [
+    136.1,
+    24.2,
+    144.2,
+    33.1
+   ],
+   "snapshot_rect": [
+    136.1,
+    24.2,
+    144.2,
+    33.1
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "room_105_c",
+   "kind": "rect",
+   "from": [
+    128,
+    24.2,
+    136.1,
+    31.8
+   ],
+   "to": [
+    128,
+    24.2,
+    136.1,
+    33.1
+   ],
+   "snapshot_rect": [
+    128,
+    24.2,
+    136.1,
+    33.1
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "room_106",
+   "kind": "rect",
+   "from": [
+    136.1,
+    14,
+    144.2,
+    21
+   ],
+   "to": [
+    136.1,
+    13.14,
+    144.2,
+    21
+   ],
+   "snapshot_rect": [
+    136.1,
+    13.14,
+    144.2,
+    21
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "room_106_b",
+   "kind": "rect",
+   "from": [
+    125.2,
+    14,
+    136.1,
+    21
+   ],
+   "to": [
+    124.63,
+    13.14,
+    136.1,
+    21
+   ],
+   "snapshot_rect": [
+    124.63,
+    13.14,
+    136.1,
+    21
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "room_s_x",
+   "kind": "rect",
+   "from": [
+    133.4,
+    -20.6,
+    143,
+    -12.6
+   ],
+   "to": [
+    133.4,
+    -21.5,
+    143,
+    -12.6
+   ],
+   "snapshot_rect": [
+    133.4,
+    -21.5,
+    143,
+    -12.6
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "stair_n",
+   "kind": "rect",
+   "from": [
+    149,
+    14,
+    159,
+    21
+   ],
+   "to": [
+    149,
+    13.14,
+    159,
+    21
+   ],
+   "snapshot_rect": [
+    149,
+    13.14,
+    159,
+    21
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "stair_s",
+   "kind": "rect",
+   "from": [
+    149,
+    -9.3,
+    159,
+    -2.3
+   ],
+   "to": [
+    149,
+    -9.3,
+    159,
+    -1.23
+   ],
+   "snapshot_rect": [
+    149,
+    -9.3,
+    159,
+    -1.23
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "store_s",
+   "kind": "rect",
+   "from": [
+    129,
+    -20.4,
+    133.4,
+    -12.6
+   ],
+   "to": [
+    129,
+    -21.5,
+    133.4,
+    -12.6
+   ],
+   "snapshot_rect": [
+    129,
+    -21.5,
+    133.4,
+    -12.6
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "wc_n",
+   "kind": "rect",
+   "from": [
+    160.4,
+    24.2,
+    165,
+    31.8
+   ],
+   "to": [
+    160.4,
+    24.2,
+    165,
+    33.1
+   ],
+   "snapshot_rect": [
+    160.4,
+    24.2,
+    165,
+    33.1
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "1",
+   "room": "wc_s",
+   "kind": "rect",
+   "from": [
+    160.4,
+    -20.6,
+    165,
+    -12.6
+   ],
+   "to": [
+    160.4,
+    -21.5,
+    165,
+    -12.6
+   ],
+   "snapshot_rect": [
+    160.4,
+    -21.5,
+    165,
+    -12.6
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "G",
+   "room": "cafeteria",
+   "kind": "rect",
+   "from": [
+    163.3,
+    24,
+    175.8,
+    31.6
+   ],
+   "to": [
+    163.3,
+    24,
+    183.56,
+    33.1
+   ],
+   "snapshot_rect": [
+    163.3,
+    24,
+    183.56,
+    33.1
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "G",
+   "room": "dean",
+   "kind": "rect",
+   "from": [
+    134,
+    -20.6,
+    156.5,
+    -12.5
+   ],
+   "to": [
+    134,
+    -21.5,
+    156.5,
+    -12.5
+   ],
+   "snapshot_rect": [
+    134,
+    -21.5,
+    156.5,
+    -12.5
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "G",
+   "room": "lobby",
+   "kind": "rect",
+   "from": [
+    159.6,
+    -1.9,
+    175.8,
+    13.8
+   ],
+   "to": [
+    159.27,
+    -1.9,
+    183.56,
+    13.8
+   ],
+   "snapshot_rect": [
+    159.27,
+    -1.9,
+    183.56,
+    13.8
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "G",
+   "room": "lobby_n",
+   "kind": "rect",
+   "from": [
+    159,
+    13.8,
+    175.8,
+    24
+   ],
+   "to": [
+    159,
+    13.8,
+    183.56,
+    24
+   ],
+   "snapshot_rect": [
+    159,
+    13.8,
+    183.56,
+    24
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "G",
+   "room": "lobby_s",
+   "kind": "rect",
+   "from": [
+    159,
+    -12.5,
+    175.8,
+    -1.9
+   ],
+   "to": [
+    159,
+    -12.5,
+    183.56,
+    -1.9
+   ],
+   "snapshot_rect": [
+    159,
+    -12.5,
+    183.56,
+    -1.9
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "G",
+   "room": "meeting",
+   "kind": "rect",
+   "from": [
+    125.5,
+    -20.3,
+    134,
+    -2.1
+   ],
+   "to": [
+    124.83,
+    -21.5,
+    134,
+    -1.23
+   ],
+   "snapshot_rect": [
+    124.83,
+    -21.5,
+    134,
+    -1.23
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "G",
+   "room": "off_n_in",
+   "kind": "rect",
+   "from": [
+    134,
+    14,
+    149,
+    21
+   ],
+   "to": [
+    134,
+    13.14,
+    149,
+    21
+   ],
+   "snapshot_rect": [
+    134,
+    13.14,
+    149,
+    21
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "G",
+   "room": "off_s_in",
+   "kind": "rect",
+   "from": [
+    134,
+    -9.3,
+    149,
+    -2.1
+   ],
+   "to": [
+    134,
+    -9.3,
+    149,
+    -1.23
+   ],
+   "snapshot_rect": [
+    134,
+    -9.3,
+    149,
+    -1.23
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "G",
+   "room": "prayer_m",
+   "kind": "rect",
+   "from": [
+    125.2,
+    14,
+    134,
+    31.4
+   ],
+   "to": [
+    124.63,
+    13.14,
+    134,
+    33.1
+   ],
+   "snapshot_rect": [
+    124.63,
+    13.14,
+    134,
+    33.1
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "G",
+   "room": "services",
+   "kind": "rect",
+   "from": [
+    163.3,
+    -20.6,
+    176.4,
+    -12.5
+   ],
+   "to": [
+    163.3,
+    -21.5,
+    183.56,
+    -12.5
+   ],
+   "snapshot_rect": [
+    163.3,
+    -21.5,
+    183.56,
+    -12.5
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "G",
+   "room": "stair_n",
+   "kind": "rect",
+   "from": [
+    149,
+    14,
+    159,
+    21
+   ],
+   "to": [
+    149,
+    13.14,
+    159,
+    21
+   ],
+   "snapshot_rect": [
+    149,
+    13.14,
+    159,
+    21
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "G",
+   "room": "stair_s",
+   "kind": "rect",
+   "from": [
+    149,
+    -9.3,
+    159,
+    -2.3
+   ],
+   "to": [
+    149,
+    -9.3,
+    159,
+    -1.23
+   ],
+   "snapshot_rect": [
+    149,
+    -9.3,
+    159,
+    -1.23
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "G",
+   "room": "student_affairs",
+   "kind": "rect",
+   "from": [
+    134,
+    24,
+    156,
+    31.6
+   ],
+   "to": [
+    134,
+    24,
+    156,
+    33.1
+   ],
+   "snapshot_rect": [
+    134,
+    24,
+    156,
+    33.1
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "G",
+   "room": "wc_f",
+   "kind": "rect",
+   "from": [
+    156.5,
+    -20.6,
+    163.3,
+    -12.5
+   ],
+   "to": [
+    156.5,
+    -21.5,
+    163.3,
+    -12.5
+   ],
+   "snapshot_rect": [
+    156.5,
+    -21.5,
+    163.3,
+    -12.5
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e1",
+   "floor": "G",
+   "room": "wc_m",
+   "kind": "rect",
+   "from": [
+    156,
+    24,
+    163.3,
+    31.6
+   ],
+   "to": [
+    156,
+    24,
+    163.3,
+    33.1
+   ],
+   "snapshot_rect": [
+    156,
+    24,
+    163.3,
+    33.1
+   ],
+   "classification": "expected_change",
+   "detail": "matches bc9be60 (snap_rooms_to_walls.py) exactly"
+  },
+  {
+   "building": "bld_e2",
+   "kind": "destination_added",
+   "room_name": "Room 104",
+   "classification": "expected_change",
+   "detail": "destination added after the reference branch"
+  },
+  {
+   "building": "bld_e2",
+   "kind": "destination_added",
+   "room_name": "Room 106",
+   "classification": "expected_change",
+   "detail": "destination added after the reference branch"
+  },
+  {
+   "building": "bld_e1",
+   "kind": "destination_added",
+   "room_name": "Room 101",
+   "classification": "expected_change",
+   "detail": "destination added after the reference branch"
+  },
+  {
+   "building": "bld_e1",
+   "kind": "destination_added",
+   "room_name": "Room 102",
+   "classification": "expected_change",
+   "detail": "destination added after the reference branch"
+  },
+  {
+   "building": "bld_e1",
+   "kind": "destination_added",
+   "room_name": "Room 103",
+   "classification": "expected_change",
+   "detail": "destination added after the reference branch"
+  },
+  {
+   "building": "bld_e1",
+   "kind": "destination_added",
+   "room_name": "Room 104",
+   "classification": "expected_change",
+   "detail": "destination added after the reference branch"
+  },
+  {
+   "building": "bld_e1",
+   "kind": "destination_added",
+   "room_name": "Room 105",
+   "classification": "expected_change",
+   "detail": "destination added after the reference branch"
+  },
+  {
+   "building": "bld_e1",
+   "kind": "destination_added",
+   "room_name": "Room 106",
+   "classification": "expected_change",
+   "detail": "destination added after the reference branch"
+  },
+  {
+   "building": "bld_e1",
+   "kind": "destination_added",
+   "room_name": "Class Room 101",
+   "classification": "expected_change",
+   "detail": "destination added after the reference branch"
+  },
+  {
+   "building": "bld_e1",
+   "kind": "destination_added",
+   "room_name": "Class Room 102",
+   "classification": "expected_change",
+   "detail": "destination added after the reference branch"
+  },
+  {
+   "building": "bld_e1",
+   "kind": "destination_added",
+   "room_name": "Class Room 103",
+   "classification": "expected_change",
+   "detail": "destination added after the reference branch"
+  },
+  {
+   "building": "bld_e1",
+   "kind": "destination_added",
+   "room_name": "Class Room 104",
+   "classification": "expected_change",
+   "detail": "destination added after the reference branch"
+  },
+  {
+   "building": "bld_e1",
+   "kind": "destination_added",
+   "room_name": "Class Room 105",
+   "classification": "expected_change",
+   "detail": "destination added after the reference branch"
+  },
+  {
+   "building": "bld_e1",
+   "kind": "destination_added",
+   "room_name": "Class Room 106",
+   "classification": "expected_change",
+   "detail": "destination added after the reference branch"
+  },
+  {
+   "building": "bld_e1",
+   "kind": "destination_added",
+   "room_name": "Lab 1",
+   "classification": "expected_change",
+   "detail": "destination added after the reference branch"
+  },
+  {
+   "building": "bld_e1",
+   "kind": "destination_added",
+   "room_name": "Lab 2",
+   "classification": "expected_change",
+   "detail": "destination added after the reference branch"
+  },
+  {
+   "building": "bld_e1",
+   "kind": "destination_added",
+   "room_name": "Smart System Lab",
+   "classification": "expected_change",
+   "detail": "destination added after the reference branch"
+  },
+  {
+   "building": "bld_e1",
+   "kind": "destination_added",
+   "room_name": "Hall 101",
+   "classification": "expected_change",
+   "detail": "destination added after the reference branch"
+  },
+  {
+   "building": "bld_e1",
+   "kind": "destination_added",
+   "room_name": "صالة 101",
+   "classification": "expected_change",
+   "detail": "destination added after the reference branch"
+  },
+  {
+   "building": "bld_e1",
+   "kind": "destination_added",
+   "room_name": "Hall 1",
+   "classification": "expected_change",
+   "detail": "destination added after the reference branch"
+  },
+  {
+   "building": "bld_e1",
+   "kind": "destination_added",
+   "room_name": "Hall 2",
+   "classification": "expected_change",
+   "detail": "destination added after the reference branch"
+  },
+  {
+   "building": "bld_e1",
+   "kind": "destination_added",
+   "room_name": "Room 205",
+   "classification": "expected_change",
+   "detail": "destination added after the reference branch"
+  },
+  {
+   "building": "bld_e1",
+   "kind": "destination_added",
+   "room_name": "Hall 3",
+   "classification": "expected_change",
+   "detail": "destination added after the reference branch"
+  },
+  {
+   "building": "bld_e1",
+   "kind": "destination_added",
+   "room_name": "Hall 4",
+   "classification": "expected_change",
+   "detail": "destination added after the reference branch"
+  },
+  {
+   "kind": "file_absent_on_reference",
+   "path": "viewer/data/schedules/*.json",
+   "classification": "expected_change",
+   "detail": "timetable data added after the reference branch (documented addition)"
+  }
+ ],
+ "attribution": {
+  "viewer/data/room_index.json": [
+   "246a04c 2026-10-23 Restore authoritative campus room ordering and verify 3D navigation & architecture",
+   "6c6b8d6 2026-10-23 feat(navigation): collision-free multi-floor routing, authoritative floor gate, eye-level camera, and voice sync",
+   "7e289c3 2026-10-23 feat(architecture): realistic academic interiors, structural switchback stairs, ceilings, and 4-storey plans",
+   "cf0bb64 2026-10-17 Timetable panel with directions, floor rail and a simpler look"
+  ],
+  "viewer/data/campus_paths.json": [
+   "246a04c 2026-10-23 Restore authoritative campus room ordering and verify 3D navigation & architecture",
+   "aa718df 2026-10-23 feat(collision,architecture): add 3D swept character collision, stair headroom co-design, and solid 4-storey ceilings",
+   "7e289c3 2026-10-23 feat(architecture): realistic academic interiors, structural switchback stairs, ceilings, and 4-storey plans"
+  ],
+  "viewer/data/interiors/bld_e2.json": [
+   "bc9be60 2026-10-24 Engineering buildings: rooms reach the outer walls, Room 103 as one room",
+   "69f8ba7 2026-10-23 Merge team updates (#5) with the straightened engineering buildings",
+   "a28c46c 2026-10-23 Engineering buildings: straight street-side face, interiors fitted to the walls",
+   "246a04c 2026-10-23 Restore authoritative campus room ordering and verify 3D navigation & architecture",
+   "7e289c3 2026-10-23 feat(architecture): realistic academic interiors, structural switchback stairs, ceilings, and 4-storey plans"
+  ],
+  "viewer/data/interiors/bld_e1.json": [
+   "bc9be60 2026-10-24 Engineering buildings: rooms reach the outer walls, Room 103 as one room",
+   "69f8ba7 2026-10-23 Merge team updates (#5) with the straightened engineering buildings",
+   "a28c46c 2026-10-23 Engineering buildings: straight street-side face, interiors fitted to the walls",
+   "246a04c 2026-10-23 Restore authoritative campus room ordering and verify 3D navigation & architecture",
+   "7e289c3 2026-10-23 feat(architecture): realistic academic interiors, structural switchback stairs, ceilings, and 4-storey plans"
+  ],
+  "viewer/data/buildings.json": [
+   "7e289c3 2026-10-23 feat(architecture): realistic academic interiors, structural switchback stairs, ceilings, and 4-storey plans"
+  ]
+ },
+ "reference_used": {
+  "bld_e1": "b365852"
+ },
+ "summary": {
+  "expected_change": 167
+ },
+ "totals": {
+  "passed": 17,
+  "total": 17
+ }
+}

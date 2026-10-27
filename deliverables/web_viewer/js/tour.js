@@ -44,7 +44,16 @@ export const NAV_STATES = [
   'DESCENDING',
   'FLOOR_LANDING',
   'ARRIVED',
+  'BLOCKED',   // the route ran out of time while the character was still short of its destination
 ];
+
+// A route endpoint sits at the character's feet; allow half a metre of slack for sweep slide-out and
+// waypoint rounding, but never enough to accept "stopped in the lift lobby" as an arrival.
+const ARRIVAL_TOLERANCE = 0.5;
+// Room destinations are judged by containment instead (see `verifyArrival`). The margin absorbs the
+// capsule centre resting a hand's width inside the doorway; the level margin is a storey fraction.
+const ARRIVAL_ROOM_MARGIN = 0.35;
+const ARRIVAL_LEVEL_MARGIN = 0.85;
 
 const _raycaster = new THREE.Raycaster();
 const _anchor = new THREE.Vector3();
@@ -72,6 +81,9 @@ export function createTour({ scene, camera, controls, onStep, onFloor, onProgres
   let step = -1, floor = null, shownGeomFloor = -1, shownLabelFloor = -1, buildingId = null;
   let inside = 0, climb = 0, orbit = 0, playbackRate = 1, camPull = 1.0;
   let state = 'IDLE';
+  let destRect = null;      // destination room plan rectangle (null for reverse / outdoor routes)
+  let destLevel = null;     // destination storey elevation in metres
+  let destReverse = false;
   const navLog = [];
 
   const telemetry = {
@@ -162,8 +174,11 @@ export function createTour({ scene, camera, controls, onStep, onFloor, onProgres
     if (k === 'stair_approach') return 'APPROACHING_STAIRS';
     if (k === 'stair') return segs[i].b.y < segs[i].a.y - 0.01 ? 'DESCENDING' : 'CLIMBING';
     if (k === 'landing' || prev === 'stair') return 'FLOOR_LANDING';
-    if (next === 'stair' || next === 'stair_approach') return 'APPROACHING_STAIRS';
     if (prev === 'out' || prev === undefined) return 'ENTERING_DOOR';
+    // Ordinary in-building walking is corridor navigation, even when the stairs are the next thing you
+    // reach: routes already emit explicit `stair_approach` waypoints, and those carry APPROACHING_STAIRS
+    // on their own. Promoting every corridor segment that merely happens to end near a stairwell erased
+    // the corridor phase entirely (entrance walk reported as "approaching the stairs" from the doorway on).
     return 'CORRIDOR_NAVIGATION';
   }
 
@@ -281,6 +296,14 @@ export function createTour({ scene, camera, controls, onStep, onFloor, onProgres
   function start(res) {
     segs = [];
     buildingId = res.buildingId || null;
+    destReverse = Boolean(res.reverse);
+    destRect = Array.isArray(res.targetRect) && !destReverse ? res.targetRect : null;
+    destLevel = null;
+    if (destRect && getInterior && buildingId) {
+      const interior = getInterior(buildingId);
+      const fl = interior?.floors?.[res.floorIndex];
+      if (fl && typeof fl.level === 'number') destLevel = fl.level;
+    }
     total = TOUR_CONFIG.pause.start;
     const tr = res.track;
 
@@ -523,11 +546,59 @@ export function createTour({ scene, camera, controls, onStep, onFloor, onProgres
   function finish() {
     ended = true;
     playing = false;
-    setState('ARRIVED');
     const last = segs[segs.length - 1];
+    // The tour is time-driven: `time` reaching `total` says the *clock* finished, not that the character
+    // got where it was going. A blocked sweep leaves the walker wedged in a doorway while the clock runs
+    // on, which previously ended as a triumphant `ARRIVED` several metres from the destination.
+    const arrival = verifyArrival(last);
+    telemetry.arrivalError = arrival.error;
+    telemetry.arrivedInsideDestination = arrival.ok;
+    telemetry.arrivalDetail = arrival.detail;
+    if (!arrival.ok) {
+      telemetry.blockedAt = [
+        +walker.position.x.toFixed(2), +walker.position.y.toFixed(2), +(-walker.position.z).toFixed(2),
+      ];
+      telemetry.blockedTag = collisionTelemetry.lastBlockingTag;
+      setState('BLOCKED');
+    } else {
+      setState('ARRIVED');
+    }
     orbit = Math.atan2(camera.position.z - last.b.z, camera.position.x - last.b.x);
     if (onProgress) onProgress(1);
     if (onEnd) onEnd();
+  }
+
+  /**
+   * Did the character actually end up inside the destination?
+   *
+   * Distance-to-final-waypoint is too blunt: the capsule legitimately slides a little while squeezing
+   * through a door frame, so a correct arrival can rest ~0.6 m from the ideal point while standing
+   * squarely inside the room. For a room destination the honest test is "inside the destination floor
+   * plan rectangle, on the destination storey". Reverse routes end outdoors at the gate, where there is
+   * no room rectangle to test, so they keep the waypoint-distance check.
+   */
+  function verifyArrival(last) {
+    if (!last) return { ok: false, error: 0, detail: 'no-waypoints' };
+    const error = +Math.hypot(
+      walker.position.x - last.b.x,
+      walker.position.y - last.b.y,
+      walker.position.z - last.b.z,
+    ).toFixed(3);
+
+    if (!destRect || destReverse) {
+      return { ok: error <= ARRIVAL_TOLERANCE, error, detail: 'waypoint-distance' };
+    }
+
+    const [x0, y0, x1, y1] = destRect;
+    const px = walker.position.x, pz = -walker.position.z;   // plan Y is mirrored onto world -Z
+    const inRoom = px >= x0 - ARRIVAL_ROOM_MARGIN && px <= x1 + ARRIVAL_ROOM_MARGIN
+      && pz >= y0 - ARRIVAL_ROOM_MARGIN && pz <= y1 + ARRIVAL_ROOM_MARGIN;
+    const onFloor = destLevel === null || Math.abs(walker.position.y - destLevel) <= ARRIVAL_LEVEL_MARGIN;
+    return {
+      ok: inRoom && onFloor,
+      error,
+      detail: `${inRoom ? 'inside' : 'outside'}-room/${onFloor ? 'on' : 'off'}-floor`,
+    };
   }
 
   function skip() {
