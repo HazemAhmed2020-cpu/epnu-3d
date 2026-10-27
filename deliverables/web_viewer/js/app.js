@@ -501,7 +501,7 @@ const NAV_STATE_AR = {
   IDLE: 'الانتظار', ROUTE_PLANNING: 'تخطيط المسار', WALKING: 'المشي في الحرم',
   ENTERING_DOOR: 'دخول المبنى', CORRIDOR_NAVIGATION: 'في الممر',
   APPROACHING_STAIRS: 'الاقتراب من السلم', CLIMBING: 'الصعود', DESCENDING: 'النزول',
-  FLOOR_LANDING: 'الوصول للدور', ARRIVED: 'وصلت',
+  FLOOR_LANDING: 'الوصول للدور', ARRIVED: 'وصلت', BLOCKED: 'تعذّر الوصول',
 };
 
 function buildOutdoorCollisionWorld() {
