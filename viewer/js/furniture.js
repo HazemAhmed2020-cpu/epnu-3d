@@ -356,7 +356,11 @@ export function furnishRoom(F, r) {
       case 'wc': wc(guardedF, fr); break;
       case 'office': office(guardedF, fr); break;
       case 'cafe': cafe(guardedF, fr); break;
-      case 'lobby': lobby(guardedF, fr, r.desk ? frame(cell, OPP[r.desk] || 'e') : null); break;
+      // `desk` names the wall the reception desk stands against (`e` = the east feature wall), so the
+      // frame's forward axis must point AT that wall — the same convention `front` uses below. Taking
+      // OPP[] here put the desk against the opposite wall, which for `bld_e1` is the main entrance:
+      // a 3.32 m wide, 1.08 m tall counter across a 3.5 m doorway, blocking every route into the building.
+      case 'lobby': lobby(guardedF, fr, r.desk ? frame(cell, DIR[r.desk] ? r.desk : 'e') : null); break;
       case 'service': service(guardedF, fr, r); break;
       default: break;
     }
