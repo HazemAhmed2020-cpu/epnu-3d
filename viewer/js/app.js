@@ -48,7 +48,11 @@ function showError(msg) {
   $('loading').classList.add('hidden');
   $('error-text').textContent = msg;
   $('error').classList.remove('hidden');
-  $('btn-retry-lite').classList.toggle('hidden', quality === 'lite');
+  // Offer whichever variant we are NOT currently running, and say so.
+  const alt = quality === 'lite' ? 'full' : 'lightweight';
+  const btn = $('btn-retry-lite');
+  btn.textContent = `Try ${alt} version`;
+  btn.classList.remove('hidden');
 }
 
 function setProgress(frac, text) {
@@ -457,7 +461,13 @@ function initUI() {
     const id = b.dataset.close; if (id === 'info-panel') clearSelection(); else togglePanel(id, false);
   }));
   $('btn-retry').addEventListener('click', () => location.reload());
-  $('btn-retry-lite').addEventListener('click', () => { const u = new URL(location.href); u.searchParams.set('quality', 'lite'); location.href = u.toString(); });
+  // Always offer the *other* model variant: if the lightweight build fails on this device (or the full one
+  // is too heavy), the button must lead somewhere new instead of reloading the same broken file.
+  $('btn-retry-lite').addEventListener('click', () => {
+    const u = new URL(location.href);
+    u.searchParams.set('quality', quality === 'lite' ? 'high' : 'lite');
+    location.href = u.toString();
+  });
   window.addEventListener('keydown', (e) => {
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
     if (e.key === 'ArrowRight') step(1);
@@ -737,7 +747,17 @@ async function main() {
     setProgress(0.06, 'Loading sky');
     await loadSky();
     setProgress(0.1, `Downloading model (${quality === 'lite' ? 'lightweight' : 'full'} version)`);
-    const gltf = await loadModel(MODEL_URL[quality]);
+    // Load the chosen model; if that build fails, fall back to the other one instead of dead-ending.
+    let gltf;
+    try {
+      gltf = await loadModel(MODEL_URL[quality]);
+    } catch (err) {
+      const alt = quality === 'lite' ? 'high' : 'lite';
+      console.warn(`[EPNU] ${MODEL_URL[quality]} failed to load, retrying with ${MODEL_URL[alt]}`, err);
+      setProgress(0.3, `Retrying with the ${alt === 'lite' ? 'lightweight' : 'full'} version`);
+      gltf = await loadModel(MODEL_URL[alt]);
+      quality = alt;
+    }
     setProgress(0.95, 'Preparing scene');
     state.root = gltf.scene; state.scene.add(gltf.scene);
     registerItems(gltf.scene);

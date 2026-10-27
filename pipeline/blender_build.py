@@ -859,9 +859,33 @@ export(OUTD + 'campus_model.glb')
 for im in bpy.data.images:
     if im.size[0] == 0: continue
     if im.name.startswith('site_plan_basecolor'):
-        im.filepath = '//textures/site_plan_basecolor_2k.jpg'; im.reload()
+        # Re-pointing the image at the 2k file only works while that file is actually reachable.
+        # If the reload fails Blender keeps an empty image, the exporter drops it, and the material
+        # is left with a texture index that references nothing -> GLTFLoader throws on
+        # `json.images[undefined].uri` and the whole viewer dies on low-memory devices.
+        target = bpy.path.abspath('//textures/site_plan_basecolor_2k.jpg')
+        if not os.path.exists(target):
+            raise FileNotFoundError(
+                f'mobile export: {target} is missing, refusing to ship a model without the ground-plan texture'
+            )
+        im.filepath = '//textures/site_plan_basecolor_2k.jpg'
+        im.reload()
+        if im.size[0] == 0:
+            raise RuntimeError(
+                f'mobile export: reload of {target} produced an empty image, refusing to ship a broken GLB'
+            )
     elif im.size[0] >= 512:
         im.scale(max(128, im.size[0] // 2), max(128, im.size[1] // 2))
 export(OUTD + 'campus_model_mobile.glb')
+# Fail the build if any exported texture lost its image reference.
+for _variant in ('campus_model.glb', 'campus_model_mobile.glb'):
+    _path = OUTD + _variant
+    if os.path.exists(_path) and os.path.exists(os.path.join(os.path.dirname(__file__), 'repair_mobile_glb.py')):
+        import subprocess, sys as _sys
+        _r = subprocess.run([_sys.executable, os.path.join(os.path.dirname(__file__), 'repair_mobile_glb.py'), '--check'],
+                            capture_output=True, text=True)
+        log(_r.stdout.strip())
+        if _r.returncode != 0:
+            raise RuntimeError(f'GLB integrity check failed after export: {_variant}')
 set_excluded(['Lighting and Cameras'], False)
 log('DONE')

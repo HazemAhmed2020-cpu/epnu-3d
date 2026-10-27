@@ -774,7 +774,13 @@ export function createRouter({ scene, getItem, getInterior, net, index }) {
       if (!sub.curves.length) return null;
       const mesh = new THREE.Mesh(
         new THREE.TubeGeometry(sub, Math.max(32, Math.round(sub.getLength() / 2)), 0.42, 8, false),
-        new THREE.MeshBasicMaterial({ color: ROUTE_COLOR, transparent: true, opacity: 0.85, depthTest: false }),
+        // The ribbon must respect depth: a see-through tube painted over every wall reads as a line drawn
+        // on the screen instead of a path in the building. Keep depth testing on, skip depth writes so the
+        // two concentric tubes do not fight each other, and nudge the fragments towards the camera.
+        new THREE.MeshBasicMaterial({
+          color: ROUTE_COLOR, transparent: true, opacity: 0.85,
+          depthTest: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+        }),
       );
       mesh.name = name;
       mesh.renderOrder = 20;
