@@ -1,11 +1,12 @@
+import { getMapLanguage as getLanguage } from './i18n.js?v=tour-building-checkpoint-r29-20261031';
 // Architectural floor-by-floor interior builder for university campus buildings (data/interiors/*.json).
 // Coordinates are local ENU metres (x = East, y = North); Three.js uses x = East, z = -North, y = up.
 // All walls, marble dado wainscots, walnut caps, skirtings, staircases, columns, ceilings, and LED luminaires
 // are batched into InstancedMeshes per material per floor for ultra-low draw calls and smooth 60 fps rendering.
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import { createFurnisher, furnishRoom, doorLeaves, roomCells } from './furniture.js';
-import { createCollisionWorld } from './collision.js';
+import { createFurnisher, furnishRoom, doorLeaves, roomCells } from './furniture.js?v=tour-building-checkpoint-r29-20261031';
+import { createCollisionWorld } from './collision.js?v=tour-building-checkpoint-r29-20261031';
 
 const KIND_FLOOR = {
   lobby: 'terrazzo',
@@ -96,7 +97,22 @@ function stairEastBlocked(interiorData, rect) {
 export function stairDoorSpec(interiorData, stairRoom) {
   const [x0, y0, x1, y1] = stairRoom.rect;
   const alongX = (x1 - x0) >= (y1 - y0);
-  if (alongX && stairEastBlocked(interiorData, stairRoom.rect)) {
+  const blocked = alongX && stairEastBlocked(interiorData, stairRoom.rect);
+  if (alongX && stairRoom.door === 'e') {
+    // A floor may open its stairwell eastward even when lifts sit east of the shaft higher up
+    // (Engineering Building 1 ground floor: the right stair's door faces the lobby by the main entrance).
+    const midY = (y0 + y1) / 2;
+    return {
+      side: 'e',
+      doorW: 1.50,
+      eastLanding: blocked ? 1.65 : 1.50,
+      at: [x1, midY],
+      outside: [x1 + 1.35, midY],
+      landingMid: [x1 - 0.85, midY],
+      signPos: [x1 + 0.42, midY],
+    };
+  }
+  if (blocked) {
     // East wall borders lift shafts on upper floors (`bld_e2`): open directly from the 1.65 m East Landing
     // onto the 3.0 m North Corridor (`stair_n`) or 3.0 m South Corridor (`stair_s`).
     const eastLanding = 1.65;
@@ -713,9 +729,23 @@ function atriumBalustrade(B, [x0, y0, x1, y1]) {
   }
 }
 
+/** Ordered perimeter edges for rectangular rooms or a continuous orthogonal room outline. */
+export function roomWallEdges(r) {
+  if (Array.isArray(r.wallOutline) && r.wallOutline.length >= 4) {
+    return r.wallOutline.map((a,i) => {
+      const b=r.wallOutline[(i+1)%r.wallOutline.length];
+      const dx=b[0]-a[0],dy=b[1]-a[1];
+      const side=Math.abs(dx)>Math.abs(dy)?(dx>0?'s':'n'):(dy>0?'e':'w');
+      return [side,[a[0],a[1],b[0],b[1]]];
+    });
+  }
+  const [x0,y0,x1,y1]=r.rect;
+  return Object.entries({s:[x0,y0,x1,y0],e:[x1,y0,x1,y1],n:[x1,y1,x0,y1],w:[x0,y1,x0,y0]});
+}
+
 function rectWallsWithDoors(B, r, dSide, h, material, F, doorPoints = null) {
   const [x0, y0, x1, y1] = r.rect;
-  const edges = { s: [x0, y0, x1, y0], e: [x1, y0, x1, y1], n: [x1, y1, x0, y1], w: [x0, y1, x0, y0] };
+  const edges = roomWallEdges(r);
   const doorW = Math.min(DOOR_W, Math.max(0.95, Math.min(x1 - x0, y1 - y0) * 0.55));
   const doorH = Math.min(DOOR_H, h - 0.45);
   const doors = (doorPoints && doorPoints.length)
@@ -731,7 +761,7 @@ function rectWallsWithDoors(B, r, dSide, h, material, F, doorPoints = null) {
         ? Math.abs(y - (dSide === 'n' ? y1 : y0)) < 0.02
         : Math.abs(x - (dSide === 'e' ? x1 : x0)) < 0.02);
 
-  for (const [side, [a, b, c, d]] of Object.entries(edges)) {
+  for (const [side, [a, b, c, d]] of edges) {
     const gaps = side === dSide ? doors.map((at) => ({ at, width: doorW })) : [];
     for (const [ax, ay, bx, by] of edgeWithGaps([a, b], [c, d], gaps)) {
       batchWall(B, ax, ay, bx, by, h, WALL_T, material, h / 2, true, 'wall');
@@ -953,8 +983,9 @@ function stairs(B, rect, rise, interiorData = null, collisionWorld = null, floor
 function label(text_en, text_ar, cls) {
   const el = document.createElement('div');
   el.className = 'room-label' + (cls ? ' ' + cls : '');
-  el.lang = 'ar'; el.dir = 'rtl';
-  el.textContent = text_ar || text_en;
+  el.dataset.nameEn = text_en || text_ar || ''; el.dataset.nameAr = text_ar || text_en || '';
+  el.lang = getLanguage(); el.dir = getLanguage() === 'ar' ? 'rtl' : 'ltr';
+  el.textContent = getLanguage() === 'en' ? el.dataset.nameEn : el.dataset.nameAr;
   if (text_en && text_en !== el.textContent) el.title = text_en;
   return new CSS2DObject(el);
 }
@@ -962,8 +993,9 @@ function label(text_en, text_ar, cls) {
 function doorSign(text_en, text_ar) {
   const el = document.createElement('div');
   el.className = 'door-sign';
-  el.lang = 'ar'; el.dir = 'rtl';
-  el.textContent = text_ar || text_en;
+  el.dataset.nameEn = text_en || text_ar || ''; el.dataset.nameAr = text_ar || text_en || '';
+  el.lang = getLanguage(); el.dir = getLanguage() === 'ar' ? 'rtl' : 'ltr';
+  el.textContent = getLanguage() === 'en' ? el.dataset.nameEn : el.dataset.nameAr;
   if (text_en && text_en !== el.textContent) el.title = text_en;
   return new CSS2DObject(el);
 }
@@ -1084,21 +1116,22 @@ function addStructuralColumns(B, f, clearH) {
   }
 }
 
-function addCeilingLuminaires(B, f, clearH, ceilingHoleRects = []) {
+function addCeilingLuminaires(B, f, clearH, ceilingHoleRects = [], lobbyBatch = B) {
   const bezelMat = mat(0xe4e7eb, 0.4, 0.3);
   const inCutout = (x, y) => ceilingHoleRects.some(
     ([hx0, hy0, hx1, hy1]) => x > hx0 - 0.75 && x < hx1 + 0.75 && y > hy0 - 0.75 && y < hy1 + 0.75,
   );
   for (const r of f.rooms) {
     if (r.kind === 'void' || r.kind === 'lift' || r.kind === 'locker') continue;
+    const fixtureBatch = r.kind === 'lobby' ? lobbyBatch : B;
     if (r.kind === 'stair') {
       const [sx0, sy0, sx1, sy1] = r.rect;
       const alongX = (sx1 - sx0) >= (sy1 - sy0);
       const lx = alongX ? sx1 - 0.58 : (sx0 + sx1) / 2;
       const ly = alongX ? (sy0 + sy1) / 2 : sy1 - 0.58;
       if (!inCutout(lx, ly)) {
-        B.add(bezelMat, lx, clearH - 0.015, -ly, 0.9, 0.025, 0.45);
-        B.add(ledPanelMat, lx, clearH - 0.032, -ly, 0.82, 0.012, 0.38);
+        fixtureBatch.add(bezelMat, lx, clearH - 0.015, -ly, 0.9, 0.025, 0.45);
+        fixtureBatch.add(ledPanelMat, lx, clearH - 0.032, -ly, 0.82, 0.012, 0.38);
       }
       continue;
     }
@@ -1113,8 +1146,8 @@ function addCeilingLuminaires(B, f, clearH, ceilingHoleRects = []) {
       for (let iy = 0; iy < ny; iy++) {
         const px = x0 + w * ((ix + 0.5) / nx), py = y0 + d * ((iy + 0.5) / ny);
         if (inCutout(px, py)) continue;
-        B.add(bezelMat, px, clearH - 0.015, -py, 1.18, 0.025, 0.58, 0, ang, 0);
-        B.add(ledPanelMat, px, clearH - 0.032, -py, 1.10, 0.012, 0.50, 0, ang, 0);
+        fixtureBatch.add(bezelMat, px, clearH - 0.015, -py, 1.18, 0.025, 0.58, 0, ang, 0);
+        fixtureBatch.add(ledPanelMat, px, clearH - 0.032, -py, 1.10, 0.012, 0.50, 0, ang, 0);
       }
     }
   }
@@ -1208,11 +1241,10 @@ export function buildInterior(data) {
     g.add(slab);
 
     // 2. Solid 4 cm acoustic ceiling slab at y = clearH on EVERY occupied floor (`G`, `1`, `2`, `3`)
-    const ceilingHoleRects = [];
+    //    No ceiling over any stairwell, on any floor (top floor included): the shaft stays open above the stairs.
+    const ceilingHoleRects = f.rooms.filter((r) => r.kind === 'stair')
+      .map(({ rect: [sx0, sy0, sx1, sy1] }) => [sx0 + 0.02, sy0 + 0.02, sx1 - 0.02, sy1 - 0.02]);
     if (fi < data.floors.length - 1) {
-      for (const curStair of f.rooms.filter((r) => r.kind === 'stair')) {
-        ceilingHoleRects.push(stairShaftHoleRect(curStair.rect, data));
-      }
       for (const nextVoid of data.floors[fi + 1].rooms.filter((r) => r.kind === 'void')) {
         ceilingHoleRects.push(nextVoid.rect);
       }
@@ -1257,11 +1289,23 @@ export function buildInterior(data) {
       if (r.kind === 'void') {
         atriumBalustrade(B, r.rect);
       } else if (r.kind !== 'locker') {
-        const w = x1 - x0, d = y1 - y0;
+        // Floor finish. Over a stairwell rising from the floor below, only the arrival landing gets a floor:
+        // a full patch would lie across the open shaft and the walker would climb up through it.
+        // (The stair below may differ by a few cm, as in Engineering Building 1, so match by overlap.)
+        let [px0, py0, px1, py1] = r.rect;
+        const below = r.kind === 'stair' && fi > 0
+          ? data.floors[fi - 1].rooms.find((s) => s.kind === 'stair'
+            && Math.min(s.rect[2], x1) - Math.max(s.rect[0], x0) > 1 && Math.min(s.rect[3], y1) - Math.max(s.rect[1], y0) > 1)
+          : null;
+        if (below) {
+          const hole = stairShaftHoleRect(below.rect, data);
+          if ((x1 - x0) >= (y1 - y0)) px0 = hole[2]; else py0 = hole[3];
+        }
+        const w = px1 - px0, d = py1 - py0;
         if (w > 0.05 && d > 0.05) {
           B.add(
             getFloorMaterial(KIND_FLOOR[r.kind] ?? KIND_FLOOR.room),
-            (x0 + x1) / 2, 0.010, -(y0 + y1) / 2,
+            (px0 + px1) / 2, 0.010, -(py0 + py1) / 2,
             w, 0.012, d,
           );
         }
@@ -1323,7 +1367,16 @@ export function buildInterior(data) {
     }
 
     addStructuralColumns(B, f, clearH);
-    addCeilingLuminaires(B, f, clearH, ceilingHoleRects);
+    // Ceiling panels must not float over the lobby floor when the roof is cut away.
+    // Separate only the configured building's lobby fixtures; keep real lighting and other geometry intact.
+    const lobbyCeilingPanels = data.hide_lobby_panels_in_cutaway ? new THREE.Group() : null;
+    const lobbyLightsBatch = lobbyCeilingPanels ? createArchBatcher() : B;
+    addCeilingLuminaires(B, f, clearH, ceilingHoleRects, lobbyLightsBatch);
+    if (lobbyCeilingPanels) {
+      lobbyCeilingPanels.name = `lobby-ceiling-panels_${f.id}`;
+      lobbyLightsBatch.flush(lobbyCeilingPanels);
+      g.add(lobbyCeilingPanels);
+    }
     B.flush(g, colliders);
     const furnitureGroup = new THREE.Group();
     furnitureGroup.name = `furniture_${f.id}`;
@@ -1345,6 +1398,7 @@ export function buildInterior(data) {
       cutUniform,
       group: g,
       furnitureGroup,
+      lobbyCeilingPanels,
       labels,
       colliders,
     };
@@ -1361,6 +1415,7 @@ export function buildInterior(data) {
       f.group.visible = i <= sliceIdx;
       f.ceiling.visible = i <= sliceIdx;
       f.cutUniform.value = (aerialCutaway && i === sliceIdx) ? 1.0 : 0.0;
+      if (f.lobbyCeilingPanels) f.lobbyCeilingPanels.visible = !(aerialCutaway && i === sliceIdx);
       f.furnitureGroup.visible = Math.abs(i - activeLabelIdx) <= 1;
       for (const l of f.labels) l.visible = (i === activeLabelIdx);
     });

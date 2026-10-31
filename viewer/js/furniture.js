@@ -200,13 +200,15 @@ function studyHall(F, fr) {
 }
 
 /** Lecture hall: projection board, oak lectern, split left/right tiered bench seating around central aisle. */
-function hall(F, fr) {
+function hall(F, fr, includeBoard = true) {
   if (fr.depth < 5 || fr.width < 5) return;
-  const u = fr.depth / 2 - 0.08;
-  put(F, fr, C.frame, u, 0, 1.02, 0.06, Math.min(5.2, fr.width - 1.6), 2.0);
-  put(F, fr, C.board, u - 0.04, 0, 1.08, 0.04, Math.min(5.0, fr.width - 1.8), 1.88);
-  // Speaker podium / lectern
-  put(F, fr, C.darkWood, fr.depth / 2 - 1.5, fr.width / 4, 0, 0.62, 0.78, 1.12);
+  // Connected seating zones share one teaching wall; never place a board across their open join.
+  if (includeBoard) {
+    const u = fr.depth / 2 - 0.08;
+    put(F, fr, C.frame, u, 0, 1.02, 0.06, Math.min(5.2, fr.width - 1.6), 2.0);
+    put(F, fr, C.board, u - 0.04, 0, 1.08, 0.04, Math.min(5.0, fr.width - 1.8), 1.88);
+    put(F, fr, C.darkWood, fr.depth / 2 - 1.5, fr.width / 4, 0, 0.62, 0.78, 1.12);
+  }
   const bankW = Math.max(1.4, (fr.width - 3.2) / 2); // leaves 1.6m wide central walkway so student walks unobstructed
   for (let r = fr.depth / 2 - 3.1; r >= -fr.depth / 2 + 1.5; r -= 1.15) {
     for (const side of [-1, 1]) {
@@ -267,17 +269,19 @@ function cafe(F, fr) {
 
 function lobby(F, fr, desk) {
   if (!desk) return;
-  // Reception desk against the east feature wall facing incoming visitors, clear of entrance & stair paths
-  const u = desk.depth / 2 - 1.65;
+  // Reception desk against the feature wall `desk` names, facing incoming visitors, with the staff chairs behind it.
+  // The frame's front (+u) is the entrance side, so the desk and the corner plants sit at -u: never in the doorway
+  // or on the walk from the entrance to the stairs.
+  const u = -(desk.depth / 2 - 1.65);
   put(F, desk, C.counter, u, 0, 0, 0.65, 3.2, 1.08);
   put(F, desk, C.darkWood, u, 0, 1.08, 0.78, 3.32, 0.05);
-  chair(F, desk, u + 0.72, -0.6, 1);
-  chair(F, desk, u + 0.72, 0.6, 1);
+  chair(F, desk, u - 0.72, -0.6, -1);
+  chair(F, desk, u - 0.72, 0.6, -1);
   for (const side of [-1, 1]) {
-    put(F, desk, C.sofa, desk.depth / 4, side * (desk.width / 2 - 0.55), 0, 2.0, 0.6, 0.44);
-    put(F, desk, C.sofa, desk.depth / 4, side * (desk.width / 2 - 0.26), 0.44, 2.0, 0.12, 0.38);
-    put(F, desk, C.pot, desk.depth / 2 - 0.55, side * (desk.width / 2 - 0.55), 0, 0.42, 0.42, 0.42);
-    put(F, desk, C.plant, desk.depth / 2 - 0.55, side * (desk.width / 2 - 0.55), 0.42, 0.58, 0.58, 0.88);
+    put(F, desk, C.sofa, -desk.depth / 4, side * (desk.width / 2 - 0.55), 0, 2.0, 0.6, 0.44);
+    put(F, desk, C.sofa, -desk.depth / 4, side * (desk.width / 2 - 0.26), 0.44, 2.0, 0.12, 0.38);
+    put(F, desk, C.pot, -(desk.depth / 2 - 0.55), side * (desk.width / 2 - 0.55), 0, 0.42, 0.42, 0.42);
+    put(F, desk, C.plant, -(desk.depth / 2 - 0.55), side * (desk.width / 2 - 0.55), 0.42, 0.58, 0.58, 0.88);
   }
 }
 
@@ -332,9 +336,13 @@ export function furnishRoom(F, r) {
       w: [cx0 + 0.55, (cy0 + cy1) / 2],
     })[r.door]) : []);
 
-  const guardedF = doorClearZones.length ? {
+  const clearRects = r.furnitureClearRects || [];
+  const guardedF = doorClearZones.length || clearRects.length ? {
     box(color, cx, cy, h0, sx, sy, sz, tag = 'furniture') {
       if (tag !== 'door_frame' && color !== C.rug) {
+        for (const [x0, y0, x1, y1] of clearRects) {
+          if (cx + sx / 2 > x0 && cx - sx / 2 < x1 && cy + sy / 2 > y0 && cy - sy / 2 < y1) return;
+        }
         for (const [dx, dy] of doorClearZones) {
           if (Math.abs(cx - dx) < sx * 0.5 + 1.05 && Math.abs(cy - dy) < sy * 0.5 + 1.05) {
             return;
@@ -352,15 +360,11 @@ export function furnishRoom(F, r) {
       case 'room': classroom(guardedF, fr); break;
       case 'lab': lab(guardedF, fr); break;
       case 'drawing': studyHall(guardedF, fr); break;
-      case 'hall': hall(guardedF, fr); break;
+      case 'hall': hall(guardedF, fr, r.lectureBoard !== false); break;
       case 'wc': wc(guardedF, fr); break;
       case 'office': office(guardedF, fr); break;
       case 'cafe': cafe(guardedF, fr); break;
-      // `desk` names the wall the reception desk stands against (`e` = the east feature wall), so the
-      // frame's forward axis must point AT that wall — the same convention `front` uses below. Taking
-      // OPP[] here put the desk against the opposite wall, which for `bld_e1` is the main entrance:
-      // a 3.32 m wide, 1.08 m tall counter across a 3.5 m doorway, blocking every route into the building.
-      case 'lobby': lobby(guardedF, fr, r.desk ? frame(cell, DIR[r.desk] ? r.desk : 'e') : null); break;
+      case 'lobby': lobby(guardedF, fr, r.desk ? frame(cell, OPP[r.desk] || 'e') : null); break;
       case 'service': service(guardedF, fr, r); break;
       default: break;
     }

@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>EPNU Campus 3D Guide — East Port Said National University</title>
   <meta name="description" content="Interactive 3D campus guide of East Port Said National University (جامعة شرق بورسعيد الأهلية).">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=tour-building-checkpoint-r29-20261031">
   <script type="importmap">
   {
     "imports": {
@@ -15,6 +15,7 @@
     }
   }
   </script>
+  <script src="js/boot-guard.js?v=tour-building-checkpoint-r29-20261031"></script>
 </head>
 <body>
   <header class="topbar">
@@ -59,6 +60,10 @@
           <h2>الجداول</h2>
           <p id="sched-term"></p>
         </div>
+        <div class="language-switch sched-language-switch" data-language-switch role="group" aria-label="Timetable language / لغة الجدول" dir="ltr">
+          <button type="button" data-set-timetable-language="en" aria-label="Timetable in English" aria-pressed="false">EN</button>
+          <button type="button" data-set-timetable-language="ar" aria-label="الجدول بالعربية" aria-pressed="true">AR</button>
+        </div>
         <button type="button" id="sched-close" class="close" aria-label="إغلاق الجداول">×</button>
       </div>
       <div class="sched-body">
@@ -72,22 +77,28 @@
           <select id="sched-day" aria-label="اليوم"></select>
           <select id="sched-section" aria-label="السكشن"></select>
         </div>
-        <div id="sched-seat" hidden></div>
         <div id="sched-next" hidden></div>
         <div id="sched-list"></div>
       </div>
-      <div class="sched-foot">
-        <div id="sched-src"></div>
-        <div class="foot-actions">
-          <button type="button" id="sched-upload" class="primary">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-3"/></svg>رفع جدول</button>
-          <button type="button" id="sched-template">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg>تنزيل CSV</button>
-          <button type="button" id="sched-reset" hidden>الجدول الأصلي</button>
+    </aside>
+
+    <!-- «وصلني للجنتي»: floating button -> level -> subject -> exam room -> «وديني» (js/exam-finder.js) -->
+    <button type="button" id="exam-toggle" class="ex-fab" aria-label="وصلني للجنتي" title="وصلني للجنتي" aria-expanded="false" aria-controls="exam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/></svg></button>
+    <aside id="exam" dir="rtl" lang="ar" aria-label="وصلني للجنتي">
+      <header class="ex-head">
+        <span class="ex-grab" aria-hidden="true"></span>
+        <div class="ex-titles">
+          <h2>وصلني للجنتي</h2>
+          <p id="exam-term"></p>
         </div>
-        <input id="sched-file" type="file" accept=".csv,.json,text/csv,application/json" hidden>
+        <button type="button" id="exam-close" class="ex-close" aria-label="إغلاق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </header>
+      <div class="ex-body">
+        <div id="ex-level" class="ex-field"></div>
+        <div id="ex-course" class="ex-field"></div>
+        <div id="ex-result"></div>
       </div>
-      <div id="sched-toast" class="sched-toast" role="status" aria-live="polite" hidden></div>
+      <div id="ex-cta" class="ex-cta"></div>
     </aside>
 
     <nav id="floor-rail" class="hidden" dir="rtl" lang="ar" aria-label="الأدوار">
@@ -126,7 +137,18 @@
     </aside>
 
     <div id="tour-card" class="hidden" aria-label="Guided tour">
-      <div class="tour-progress" aria-hidden="true"><div id="tour-bar"></div></div>
+      <div class="tour-progress no-checkpoint" id="tour-progress">
+        <div class="tour-track">
+          <div id="tour-bar" role="progressbar" aria-label="Tour progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+          <button id="tour-building-checkpoint" class="tour-checkpoint" type="button" hidden
+            data-name-en="Start from the building entrance" data-name-ar="ابدأ من مدخل الكلية"
+            aria-label="ابدأ من مدخل الكلية" title="ابدأ من مدخل الكلية"></button>
+        </div>
+        <div class="tour-stage-labels">
+          <span id="tour-outdoor-label" data-name-ar="البوابة ١ ← الكلية" data-name-en="Gate 1 → building">البوابة ١ ← الكلية</span>
+          <span id="tour-indoor-label" data-name-ar="الكلية ← الروم" data-name-en="Building → room">الكلية ← الروم</span>
+        </div>
+      </div>
       <div class="tour-head">
         <div class="tour-titles">
           <div id="tour-title"></div>
@@ -144,6 +166,10 @@
         </div>
       </div>
       <div id="voice-row" dir="rtl" lang="ar">
+        <div class="language-switch" data-language-switch role="group" aria-label="Voice language / لغة الصوت" dir="ltr">
+          <button type="button" data-set-voice-language="en" aria-label="Switch to English" aria-pressed="false">EN</button>
+          <button type="button" data-set-voice-language="ar" aria-label="التبديل للعربية" aria-pressed="true">AR</button>
+        </div>
         <button id="voice-mute" type="button" class="tour-icon" title="كتم الصوت">🔊</button>
         <button id="tour-speed" type="button" class="tour-icon tour-speed" title="سرعة الحركة: 1× — اضغط للتسريع" aria-label="تسريع الحركة" aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5l7 7-7 7z"/><path d="M12 5l7 7-7 7z"/></svg>
@@ -173,7 +199,7 @@
         <li><b>Select a building:</b> click or tap it, or choose it from <i>Buildings</i></li>
         <li><b>Keyboard:</b> ← / → previous/next building · Home = overview · L = labels · Esc = close panels</li>
       </ul>
-      <p class="small">This model is a reconstruction based on video footage, satellite imagery (Esri/Vantor, 2022) and OpenStreetMap footprints. It is not a survey. Faculty assignments are shown only where sources confirm them.</p>
+      <p class="small">This model is a reconstruction based on video footage, satellite imagery (Esri/Vantor, 2022) and OpenStreetMap footprints. It is not a survey. Faculty assignments are shown only where sources confirm them. Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors.</p>
     </div>
 
     <div id="loading" role="status" aria-live="polite">
@@ -193,18 +219,15 @@
         <div class="err-actions">
           <button id="btn-retry">Retry</button>
           <button id="btn-retry-lite">Try lightweight version</button>
+          <a id="btn-open-tab" href="./" target="_blank" rel="noopener" data-name-en="Open in separate tab" data-name-ar="فتح في تبويب مستقل" style="display:inline-flex;align-items:center;padding:10px 14px;border:1px solid #d8deea;border-radius:24px;color:#183b79;background:white;text-decoration:none;font:inherit;font-weight:600">Open in separate tab</a>
         </div>
       </div>
     </div>
   </main>
 
-  <footer class="attrib" dir="rtl" lang="ar">
-    <span>© 2026 كلية علوم الحاسب وتقنية المعلومات · جامعة شرق بورسعيد الأهلية</span>
-    <span class="osm" dir="ltr">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></span>
-  </footer>
-
   <noscript><div class="noscript">This 3D campus guide requires JavaScript and WebGL.</div></noscript>
-  <script type="module" src="js/app.js"></script>
-  <script type="module" src="js/schedule.js"></script>
+  <script type="module" src="js/app.js?v=tour-building-checkpoint-r29-20261031"></script>
+  <script type="module" src="js/schedule.js?v=timetable-footer-r9-20261031"></script>
+  <script type="module" src="js/exam-finder.js?v=tour-building-checkpoint-r29-20261031"></script>
 </body>
 </html>

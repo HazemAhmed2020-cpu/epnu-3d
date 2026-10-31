@@ -1,3 +1,4 @@
+import { getLanguage, getVoiceLanguage, getMapLanguage, pickMapName, t, english, pickName, localizeDOM } from './i18n.js?v=tour-building-checkpoint-r29-20261031';
 // EPNU interactive 3D campus guide.
 // Three.js r186 (vendored in ./lib, no CDN). Model: models/campus_model.glb (Draco + EXT_mesh_gpu_instancing + WebP).
 // Building metadata comes from glTF extras (Blender custom properties) and data/buildings.json.
@@ -6,11 +7,14 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import { buildInterior } from './interior.js';
-import { createCollisionWorld } from './collision.js';
-import { createRouter, validateNavigationData } from './route.js';
-import { createTour } from './tour.js';
-import { createVoice } from './voice.js';
+import { buildInterior } from './interior.js?v=tour-building-checkpoint-r29-20261031';
+import { createCollisionWorld } from './collision.js?v=tour-building-checkpoint-r29-20261031';
+import { createRouter, validateNavigationData } from './route.js?v=tour-building-checkpoint-r29-20261031';
+import { createTour } from './tour.js?v=tour-building-checkpoint-r29-20261031';
+import { loadWalkerAsset } from './walker.js?v=tour-building-checkpoint-r29-20261031';
+import { applyGateLogos } from './gate-signs.js?v=tour-building-checkpoint-r29-20261031';
+import { createVoice } from './voice.js?v=tour-building-checkpoint-r29-20261031';
+import { createEntrances } from './entrances.js?v=tour-building-checkpoint-r29-20261031';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -39,20 +43,44 @@ const state = {
 };
 
 // ---------------------------------------------------------------- init
-function webglAvailable() {
-  try { const c = document.createElement('canvas'); return !!(window.WebGL2RenderingContext && c.getContext('webgl2')) || !!c.getContext('webgl'); }
-  catch (e) { return false; }
+// Create the real WebGL 2 context once; a separate capability probe wastes a GPU context
+// and can report a false failure on devices with a small context/memory budget.
+function createCampusRenderer() {
+  const modes = [
+    { antialias: !QA_MODE && quality !== 'lite', powerPreference: quality === 'lite' ? 'default' : 'high-performance' },
+    { antialias: false, powerPreference: 'default' },
+  ];
+  for (let i = 0; i < modes.length; i++) {
+    const canvas = document.createElement('canvas');
+    const options = { alpha: false, depth: true, stencil: false, failIfMajorPerformanceCaveat: false, ...modes[i] };
+    let context = null;
+    try { context = canvas.getContext('webgl2', options); } catch (_) { /* try conservative settings */ }
+    if (!context || context.isContextLost()) continue;
+    if (i > 0) quality = 'lite';
+    try { return new THREE.WebGLRenderer({ canvas, context, ...options }); }
+    catch (error) {
+      context.getExtension('WEBGL_lose_context')?.loseContext();
+      if (i === modes.length - 1) throw error;
+    }
+  }
+  const error = new Error('WebGL 2 context could not be started.');
+  error.code = 'WEBGL_UNAVAILABLE';
+  throw error;
 }
 
-function showError(msg) {
+function showError(msg, ar = '') {
   $('loading').classList.add('hidden');
-  $('error-text').textContent = msg;
+  if (ar) {
+    $('error-text').dataset.nameEn = msg;
+    $('error-text').dataset.nameAr = ar;
+  } else {
+    delete $('error-text').dataset.nameEn;
+    delete $('error-text').dataset.nameAr;
+  }
+  $('error-text').textContent = ar && getLanguage() === 'ar' ? ar : msg;
+  window.dispatchEvent(new Event('campus:startup-failed'));
   $('error').classList.remove('hidden');
-  // Offer whichever variant we are NOT currently running, and say so.
-  const alt = quality === 'lite' ? 'full' : 'lightweight';
-  const btn = $('btn-retry-lite');
-  btn.textContent = `Try ${alt} version`;
-  btn.classList.remove('hidden');
+  $('btn-retry-lite').classList.toggle('hidden', quality === 'lite');
 }
 
 function setProgress(frac, text) {
@@ -62,13 +90,13 @@ function setProgress(frac, text) {
 
 function initThree() {
   const host = $('canvas-host');
-  const renderer = new THREE.WebGLRenderer({ antialias: !QA_MODE, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(QA_MODE ? 1 : Math.min(window.devicePixelRatio || 1, IS_SMALL ? 1.5 : 2));
+  const renderer = createCampusRenderer();
+  renderer.setPixelRatio(QA_MODE || quality === 'lite' ? 1 : Math.min(window.devicePixelRatio || 1, IS_SMALL ? 1.5 : 2));
   renderer.setSize(host.clientWidth, host.clientHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.AgXToneMapping;
   renderer.toneMappingExposure = 1.0;
-  renderer.shadowMap.enabled = !IS_SMALL && !QA_MODE;
+  renderer.shadowMap.enabled = quality !== 'lite' && !IS_SMALL && !QA_MODE;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   host.appendChild(renderer.domElement);
   renderer.domElement.setAttribute('tabindex', '0');
@@ -76,7 +104,11 @@ function initThree() {
 
   const labelRenderer = new CSS2DRenderer();
   labelRenderer.setSize(host.clientWidth, host.clientHeight);
-  Object.assign(labelRenderer.domElement.style, { position: 'absolute', inset: '0', pointerEvents: 'none' });
+  // Projection coordinates always start at the viewport's top-left, even in Arabic UI.
+  // Without this, RTL static positioning offsets every CSS2D label by almost a viewport width.
+  labelRenderer.domElement.className = 'map-label-layer';
+  labelRenderer.domElement.dir = 'ltr';
+  Object.assign(labelRenderer.domElement.style, { position: 'absolute', inset: '0', pointerEvents: 'none', direction: 'ltr' });
   host.appendChild(labelRenderer.domElement);
 
   const scene = new THREE.Scene();
@@ -180,11 +212,10 @@ function registerItems(root) {
     if (!LABELLED.has(it.id)) continue;
     const el = document.createElement('div');
     el.className = 'label3d'; el.dataset.id = it.id;
-    // bilingual label: English name with the Arabic name beside it (falls back cleanly if Arabic is empty)
-    el.innerHTML = it.info.name_ar
-      ? `<span>${escapeHtml(it.info.name_en)}</span><span class="lar" lang="ar">${escapeHtml(it.info.name_ar)}</span>`
-      : escapeHtml(it.info.name_en);
-    el.title = `${it.info.name_en} — ${it.info.name_ar}`;
+    // Use the map/timetable preference; narration keeps its own language.
+    el.dataset.nameEn=it.info.name_en;el.dataset.nameAr=it.info.name_ar||it.info.name_en;
+    el.lang=getMapLanguage();el.dir=getMapLanguage()==='ar'?'rtl':'ltr';
+    el.textContent=pickMapName(it.info);el.title=pickMapName(it.info);
     el.addEventListener('click', (e) => { e.stopPropagation(); select(it.id, true); });
     const lab = new CSS2DObject(el);
     lab.position.set(it.center.x, it.box.max.y + 4, it.center.z);
@@ -203,7 +234,7 @@ function buildList() {
     const it = state.items.get(id);
     const li = document.createElement('li');
     const b = document.createElement('button'); b.dataset.id = id;
-    b.innerHTML = `<span>${escapeHtml(it.info.name_en)}</span><span class="ar" lang="ar">${escapeHtml(it.info.name_ar)}</span><span class="cat">${escapeHtml(it.info.category)}</span>`;
+    b.innerHTML = `<span data-name-en="${escapeHtml(it.info.name_en)}" data-name-ar="${escapeHtml(it.info.name_ar||it.info.name_en)}">${escapeHtml(pickMapName(it.info))}</span><span class="cat">${escapeHtml(it.info.category)}</span>`;
     b.addEventListener('click', () => { select(id, true); if (IS_SMALL) togglePanel('list-panel', false); });
     li.appendChild(b); ul.appendChild(li);
   }
@@ -245,17 +276,23 @@ function showInfo(it) {
 }
 
 // ---------------------------------------------------------------- interior cutaway
+const interiorLoads = new Map();   // building id -> in-flight load, so two callers never build the same interior twice
 async function getInterior(it) {
   if (state.interiors.has(it.id)) return state.interiors.get(it.id);
-  const r = await fetch(it.info.interior, { cache: 'no-cache' });
-  if (!r.ok) throw new Error(`${it.info.interior}: ${r.status}`);
-  const data = await r.json();
-  const interior = buildInterior(data);
-  interior.data = data;
-  interior.group.visible = false;
-  state.scene.add(interior.group);
-  state.interiors.set(it.id, interior);
-  return interior;
+  if (interiorLoads.has(it.id)) return interiorLoads.get(it.id);
+  const load = (async () => {
+    const r = await fetch(it.info.interior, { cache: 'no-cache' });
+    if (!r.ok) throw new Error(`${it.info.interior}: ${r.status}`);
+    const data = await r.json();
+    const interior = buildInterior(data);
+    interior.data = data;
+    interior.group.visible = false;
+    state.scene.add(interior.group);
+    state.interiors.set(it.id, interior);
+    return interior;
+  })().finally(() => interiorLoads.delete(it.id));
+  interiorLoads.set(it.id, load);
+  return load;
 }
 
 // Slim floor rail on the right (top floor first, then ground, then "exit"), shown for buildings with an interior.
@@ -270,8 +307,8 @@ function renderFloorButtons(it) {
     if (state.selected !== it.id) return;
     const btns = interior.floors.map((f, i) => {
       const b = document.createElement('button');
-      b.type = 'button'; b.dataset.floor = i; b.title = `${f.name_ar} — ${f.name_en}`;
-      b.innerHTML = f.id === 'G' ? '<b>أرضي</b>' : `<b>${escapeHtml(f.id)}</b><small>الدور</small>`;
+      b.type = 'button'; b.dataset.floor = i; b.title = pickMapName(f);
+      b.innerHTML = f.id === 'G' ? `<b>${getMapLanguage()==='ar'?'أرضي':'Ground'}</b>` : `<b>${escapeHtml(f.id)}</b><small>${getMapLanguage()==='ar'?'الدور':'Floor'}</small>`;
       b.addEventListener('click', () => enterFloor(it, i));
       return b;
     });
@@ -304,7 +341,13 @@ function setBuildingOnly(on) {
   state.router?.setIndoorMode?.(on, state.inside ? state.inside.floor : null);   // hide route splines & off-floor highlights indoors
 }
 
-async function enterFloor(it, idx, { fly = true } = {}) {
+async function enterFloor(it, idx, { fly = true, fromTour = false } = {}) {
+  // A manual floor selection returns to the labelled plan, not the tour's hidden-name mode.
+  // Automated floor transitions explicitly opt in so the guided walk is never interrupted.
+  if (!fromTour) {
+    if (state.tour?.active || document.documentElement.classList.contains('touring')) stopRoute();
+    toggleLabels(true);
+  }
   const interior = state.interiors.get(it.id) || await getInterior(it);
   const wasInside = !!state.inside;
   state.inside = { id: it.id, floor: idx };
@@ -315,6 +358,7 @@ async function enterFloor(it, idx, { fly = true } = {}) {
   setBuildingOnly(true);
   togglePanel('info-panel', false);   // keep the floor plan clear; the rail stays
   syncFloorButtons();
+  syncRoomFocus();
   // look down into the floor from the plaza side; keep the user's view when only switching floors
   const level = interior.floors[idx].level;
   if (!fly) { /* the caller frames the view */ } else if (!wasInside) {
@@ -328,6 +372,7 @@ async function enterFloor(it, idx, { fly = true } = {}) {
 }
 
 function exitInterior(refly) {
+  clearRoomFocus();
   if (!state.inside) return;
   const it = state.items.get(state.inside.id);
   const interior = state.interiors.get(state.inside.id);
@@ -418,7 +463,7 @@ function initPointer() {
       const tip = $('tooltip');
       if (id && LABELLED.has(id)) {
         const it = state.items.get(id);
-        tip.textContent = it.info.name_en; tip.style.left = e.offsetX + 'px'; tip.style.top = e.offsetY + 'px';
+        tip.dataset.nameEn=it.info.name_en;tip.dataset.nameAr=it.info.name_ar||it.info.name_en;tip.textContent = pickMapName(it.info); tip.style.left = e.offsetX + 'px'; tip.style.top = e.offsetY + 'px';
         tip.classList.remove('hidden'); el.style.cursor = 'pointer';
       } else { tip.classList.add('hidden'); el.style.cursor = ''; }
     });
@@ -460,14 +505,6 @@ function initUI() {
   document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => {
     const id = b.dataset.close; if (id === 'info-panel') clearSelection(); else togglePanel(id, false);
   }));
-  $('btn-retry').addEventListener('click', () => location.reload());
-  // Always offer the *other* model variant: if the lightweight build fails on this device (or the full one
-  // is too heavy), the button must lead somewhere new instead of reloading the same broken file.
-  $('btn-retry-lite').addEventListener('click', () => {
-    const u = new URL(location.href);
-    u.searchParams.set('quality', quality === 'lite' ? 'high' : 'lite');
-    location.href = u.toString();
-  });
   window.addEventListener('keydown', (e) => {
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
     if (e.key === 'ArrowRight') step(1);
@@ -495,13 +532,14 @@ const TOUR_TEXT = {
   ar: { step: (i, n) => `الخطوة ${i} من ${n}`, pause: 'إيقاف مؤقت', play: 'تشغيل', replay: 'إعادة', skip: 'تخطَّ إلى القاعة', steps: 'كل الخطوات', close: 'إغلاق', speed: (r) => `سرعة الحركة: ${r}× — اضغط للتغيير` },
 };
 let tourRes = null;
+let currentTourStep = 0;
 
 // Navigation states as shown on the tour badge (Arabic first: the tour UI is Arabic by default).
 const NAV_STATE_AR = {
   IDLE: 'الانتظار', ROUTE_PLANNING: 'تخطيط المسار', WALKING: 'المشي في الحرم',
   ENTERING_DOOR: 'دخول المبنى', CORRIDOR_NAVIGATION: 'في الممر',
   APPROACHING_STAIRS: 'الاقتراب من السلم', CLIMBING: 'الصعود', DESCENDING: 'النزول',
-  FLOOR_LANDING: 'الوصول للدور', ARRIVED: 'وصلت', BLOCKED: 'تعذّر الوصول',
+  FLOOR_LANDING: 'الوصول للدور', ARRIVED: 'وصلت',
 };
 
 function buildOutdoorCollisionWorld() {
@@ -533,7 +571,9 @@ async function initRouting() {
     scene: state.scene, net: state.paths, index: state.roomIndex,
     getItem: (id) => state.items.get(id), getInterior,
   });
-  state.voice = createVoice({ lang: 'ar' });
+  state.voice = createVoice({ lang: getVoiceLanguage() });
+  setProgress(0.97, 'Loading tour character');
+  await loadWalkerAsset();
   state.tour = createTour({
     scene: state.scene, camera: state.camera, controls: state.controls,
     getInterior: (buildingId) => state.interiors.get(buildingId),
@@ -543,11 +583,11 @@ async function initRouting() {
       const it = tourRes && state.items.get(tourRes.buildingId);
       // only the destination floor is announced, by its synchronized route step — no separate speech here
       if (!it) return;
-      if (f < 0) exitInterior(); else enterFloor(it, f, { fly: false });
+      if (f < 0) exitInterior(); else enterFloor(it, f, { fly: false, fromTour: true });
     },
-    onState: (s) => { $('nav-state').textContent = NAV_STATE_AR[s] || s; },
-    onProgress: (p) => { $('tour-bar').style.width = `${Math.round(p * 1000) / 10}%`; },
-    onEnd: () => { syncTourButtons(); if (tourRes?.lang === 'ar') state.voice.speak(state.voice.arriveText, 'arrive', { cue: 'arrived', interrupt: false }); },   // after the floor+turn sequence, never over it
+    onState: (s) => { $('nav-state').textContent = getVoiceLanguage()==='en'?english(NAV_STATE_AR[s] || s):(NAV_STATE_AR[s] || s); },
+    onProgress: updateTourProgress,
+    onEnd: () => { syncTourButtons(); if (tourRes) state.voice.speak(getVoiceLanguage()==='ar'?state.voice.arriveText:'You have arrived. Good luck!', 'arrive', { cue: 'arrived', interrupt: false }); },   // after the floor+turn sequence, never over it
   });
   initVoiceUI();
   await state.voice.initCues?.();   // probe pre-rendered voice cues once before scene ready
@@ -565,6 +605,16 @@ async function initRouting() {
     state.tour.toggle();
     if (state.voice) { if (state.tour.playing) state.voice.resume(); else state.voice.pause(); }
     syncTourButtons();
+  });
+  $('tour-building-checkpoint').addEventListener('click', () => {
+    if (!tourRes?.ok || !state.tour.getBuildingCheckpoint()) return;
+    state.voice?.cancel();
+    document.documentElement.classList.add('touring');
+    if (state.tour.startFromBuilding()) {
+      state.voice?.resume();
+      syncTourButtons();
+      state.needsRender = true;
+    }
   });
   $('tour-replay').addEventListener('click', () => { if (state.voice) state.voice.cancel(); state.tour.replay(); syncTourButtons(); });
   $('tour-skip').addEventListener('click', () => { state.tour.skip(); syncTourButtons(); });
@@ -595,7 +645,7 @@ let lastRouteParams = null;
 
 async function showRoute({ building, room, label, lang, roomLabel, buildingLabel, reverse = false }) {
   if (!state.router) return;
-  lang = lang === 'ar' ? 'ar' : 'en';
+  lang = getVoiceLanguage(); // Narration and its on-screen instructions always share a language.
   lastRouteParams = { building, room, label, lang, roomLabel, buildingLabel, reverse: Boolean(reverse) };
   state.tour.stop();
   if (state.voice) state.voice.cancel();   // never let a previous route keep talking
@@ -626,11 +676,14 @@ async function showRoute({ building, room, label, lang, roomLabel, buildingLabel
     document.documentElement.classList.add('touring');
     state.anim = null;
     state.tour.start(res);
+    syncTourCheckpoint();
+    updateTourProgress(0);
     // No welcome narration: the first (and only outdoor) instruction speaks at once —
     // «امشي على طول لحد ما توصل لمبنى…». speak() is idempotent per step, so the tour's
     // own step-0 callback on the next frame does not repeat it.
     showTourStep(0);
     syncTourButtons();
+    refreshNavigationCopy();
   } else {
     $('tour-card').classList.add('hidden');
     togglePanel('route-panel', true);
@@ -639,8 +692,33 @@ async function showRoute({ building, room, label, lang, roomLabel, buildingLabel
   post({ type: 'epnu:route-result', ok: res.ok, building, room, steps: res.steps, summary: res.summary || '' });
 }
 
+function updateTourProgress(progress) {
+  const value = Math.max(0, Math.min(1, progress || 0));
+  $('tour-bar').style.width = `${Math.round(value * 1000) / 10}%`;
+  $('tour-bar').setAttribute('aria-valuenow', String(Math.round(value * 100)));
+  const checkpoint = state.tour?.getBuildingCheckpoint();
+  $('tour-progress').classList.toggle('indoor-leg', Boolean(checkpoint && value >= checkpoint.progress));
+}
+
+function syncTourCheckpoint() {
+  const checkpoint = state.tour?.getBuildingCheckpoint();
+  const button = $('tour-building-checkpoint');
+  button.hidden = !checkpoint;
+  $('tour-progress').classList.toggle('no-checkpoint', !checkpoint);
+  if (checkpoint) {
+    const percent = checkpoint.progress * 100;
+    $('tour-progress').style.setProperty('--building-checkpoint', `${percent}%`);
+    $('tour-outdoor-label').style.flexBasis = `${percent}%`;
+    $('tour-indoor-label').style.flexBasis = `${100 - percent}%`;
+  }
+  const en = getVoiceLanguage() === 'en';
+  const action = en ? 'At the building? Start here and continue to your room' : 'أنت عند الكلية؟ اضغط هنا عشان تبدأ من المدخل وتكمل للروم';
+  button.title = action; button.setAttribute('aria-label', action);
+}
+
 function showTourStep(i, { silent = false } = {}) {
   if (!tourRes) return;
+  currentTourStep = i;
   const tt = TOUR_TEXT[tourRes.lang];
   $('tour-num').textContent = String(i + 1);
   $('tour-count').textContent = tt.step(i + 1, tourRes.steps.length);
@@ -650,8 +728,8 @@ function showTourStep(i, { silent = false } = {}) {
   document.querySelectorAll('#route-steps li').forEach((li, k) => li.classList.toggle('current', k === i));
   // Spoken form of this leg's instruction (Arabic tours): one announcement per leg.
   // The cue may be a composed sequence, e.g. [stairs_left, upto_floor_3] or [floor_3, turn_right].
-  if (!silent && tourRes.lang === 'ar' && state.voice) {
-    state.voice.speak(tourRes.steps[i] || '', 'step:' + i, { cue: tourRes.cues?.[i] ?? null });
+  if (!silent && state.voice) {
+    state.voice.speakA(tourRes.localized?.[getVoiceLanguage()]?.steps?.[i] || tourRes.steps[i] || '', 'step:' + i, { cue: tourRes.cues?.[i] ?? null });
   }
 }
 
@@ -662,12 +740,12 @@ function initVoiceUI() {
   const mute = $('voice-mute');
   if (!mute) return;
   const renderMute = () => {
-    mute.textContent = v.muted ? '🔇' : '🔊';
-    mute.title = v.muted ? 'تشغيل الصوت' : 'كتم الصوت';
+    mute.textContent = state.voice.muted ? '🔇' : '🔊';
+    mute.title = getVoiceLanguage()==='en'?(state.voice.muted?'Unmute audio':'Mute audio'):(state.voice.muted?'تشغيل الصوت':'كتم الصوت');
     mute.setAttribute('aria-label', mute.title);
   };
   renderMute();
-  mute.addEventListener('click', () => { v.toggleMute(); renderMute(); });
+  mute.addEventListener('click', () => { state.voice.toggleMute(); renderMute(); });
 }
 
 function syncTourSpeedButton() {
@@ -675,7 +753,7 @@ function syncTourSpeedButton() {
   if (!btn || !label) return;
   const rate = state.tour?.playbackRate || 1;
   const fmt = Number.isInteger(rate) ? String(rate) : String(rate).replace(/0$/, '');
-  const title = TOUR_TEXT[tourRes?.lang || 'ar'].speed(fmt);
+  const title = TOUR_TEXT[tourRes?.lang || getVoiceLanguage()].speed(fmt);
   label.textContent = `${fmt}×`;
   btn.title = title;
   btn.setAttribute('aria-label', title);
@@ -690,19 +768,75 @@ function syncTourButtons() {
   $('tour-play').setAttribute('aria-label', playing ? tt.pause : tt.play);
 }
 
-function clearRoute() {
+/** Ends a route / guided walk (no camera move). */
+function stopRoute() {
   if (state.router) state.router.clear();
   if (state.tour) state.tour.stop();
   if (state.voice) state.voice.cancel();
   setGateBarrierOpen(false);
-  ensureLabels();
   tourRes = null;
-  exitInterior();
   document.documentElement.classList.remove('touring');
   togglePanel('route-panel', false);
   $('tour-card').classList.add('hidden');
+}
+function clearRoute() {
+  stopRoute();
+  ensureLabels();
+  exitInterior();
   flyTo(state.overview.pos, state.overview.target);
   state.needsRender = true;
+}
+
+// ---------------------------------------------------------------- "where is it?" (tapping a class in the timetable)
+let roomFocus = null;   // highlight + name pin of the room shown by showRoom(); shown on its own floor only
+function clearRoomFocus() {
+  if (!roomFocus) return;
+  roomFocus.removeFromParent();
+  roomFocus.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); if (o.isCSS2DObject) o.element.remove(); });
+  roomFocus = null;
+}
+function syncRoomFocus() {
+  if (!roomFocus) return;
+  const on = !!state.inside && state.inside.id === roomFocus.userData.building && state.inside.floor === roomFocus.userData.floor;
+  roomFocus.visible = on;
+  roomFocus.traverse((o) => { if (o.isCSS2DObject) o.visible = on; });
+}
+/** Opens the room's building on the room's floor, highlights the room and frames it from above — no walk.
+ *  Falls back to selecting the building when the room is not on the indoor map. */
+async function showRoom({ building, room, roomLabel }) {
+  if (!state.router) return { ok: false };
+  stopRoute();
+  const r = state.router.resolve(building, room);
+  const it = r.buildingId ? state.items.get(r.buildingId) : null;
+  if (!it) return { ok: false };
+  select(it.id, false);
+  const interior = it.info.interior && r.roomId ? await getInterior(it).catch(() => null) : null;
+  const fi = interior ? interior.data.floors.findIndex((f) => String(f.id) === String(r.floorId)) : -1;
+  const rm = fi >= 0 ? interior.data.floors[fi].rooms.find((x) => x.id === r.roomId) : null;
+  if (!rm) { flyToItem(it); return { ok: false, building: it.id }; }
+  clearRoomFocus();
+  await enterFloor(it, fi, { fly: false });
+  const level = interior.floors[fi].level;
+  const [x0, y0, x1, y1] = rm.rect;
+  const centre = new THREE.Vector3((x0 + x1) / 2, level, -(y0 + y1) / 2);
+  const g = new THREE.Group();
+  g.userData = { building: it.id, floor: fi };
+  // an orange floor tint over the whole room + its outline, so it reads at a glance between the desks
+  const box = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0 - 0.3, 0.12, y1 - y0 - 0.3),
+    new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.55, depthWrite: false }));
+  box.position.set(centre.x, level + 0.08, centre.z); box.renderOrder = 18;
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(x1 - x0 - 0.3, 2.6, y1 - y0 - 0.3)), new THREE.LineBasicMaterial({ color: 0xff7a1a }));
+  edges.position.set(centre.x, level + 1.35, centre.z);
+  const el = document.createElement('div');
+  el.className = 'route-pin end'; el.textContent = roomLabel || room;
+  const pin = new CSS2DObject(el); pin.position.set(centre.x, level + 8, centre.z);   // above the room's own name label
+  g.add(box, edges, pin);
+  state.scene.add(g);
+  roomFocus = g; syncRoomFocus();
+  const d = Math.max(x1 - x0, y1 - y0, 8);
+  flyTo(new THREE.Vector3(centre.x - (0.7 * d + 8), level + 1.2 * d + 16, centre.z + 0.8 * d + 10), centre);
+  state.needsRender = true;
+  return { ok: true };
 }
 
 // ---------------------------------------------------------------- loop
@@ -720,6 +854,11 @@ function loop(now) {
   const dt = Math.min(dtCap, (now - (state.lastNow ?? now)) / 1000); state.lastNow = now;
   // QA hook: tests on software WebGL can speed the tour clock (no effect in normal use)
   const touring = Boolean(state.tour && state.tour.update(dt * (window.__TOUR_SPEED || 1)));
+  // Dragging after arrival releases the tour camera: restore ordinary room names too.
+  if (!state.tour?.active && document.documentElement.classList.contains('touring')) {
+    document.documentElement.classList.remove('touring');
+    state.needsRender = true;
+  }
   if (touring) {
     state.needsRender = true;
   } else if (state.controls.update()) {
@@ -728,6 +867,8 @@ function loop(now) {
   if (state.inside) {
     state.interiors.get(state.inside.id)?.syncCameraCutaway?.(state.camera.position.y, Boolean(state.tour?.active));
   }
+  const walkerPos = state.tour?.active ? state.tour.walkerFigure.group.parent.position : null;
+  if (state.entrances?.update(dt, walkerPos, state.inside?.id || null)) state.needsRender = true;
   const az = state.controls.getAzimuthalAngle();
   $('compass').firstElementChild.style.transform = `rotate(${THREE.MathUtils.radToDeg(az)}deg)`;
   if (state.needsRender) {
@@ -739,7 +880,6 @@ function loop(now) {
 
 // ---------------------------------------------------------------- main
 async function main() {
-  if (!webglAvailable()) { showError('Your browser or device does not support WebGL, which is required for the 3D view.'); return; }
   try {
     initThree(); initUI(); initPointer();
     setProgress(0.03, 'Loading building data');
@@ -747,20 +887,16 @@ async function main() {
     setProgress(0.06, 'Loading sky');
     await loadSky();
     setProgress(0.1, `Downloading model (${quality === 'lite' ? 'lightweight' : 'full'} version)`);
-    // Load the chosen model; if that build fails, fall back to the other one instead of dead-ending.
-    let gltf;
-    try {
-      gltf = await loadModel(MODEL_URL[quality]);
-    } catch (err) {
-      const alt = quality === 'lite' ? 'high' : 'lite';
-      console.warn(`[EPNU] ${MODEL_URL[quality]} failed to load, retrying with ${MODEL_URL[alt]}`, err);
-      setProgress(0.3, `Retrying with the ${alt === 'lite' ? 'lightweight' : 'full'} version`);
-      gltf = await loadModel(MODEL_URL[alt]);
-      quality = alt;
-    }
+    const gltf = await loadModel(MODEL_URL[quality]);
     setProgress(0.95, 'Preparing scene');
     state.root = gltf.scene; state.scene.add(gltf.scene);
+    await applyGateLogos(gltf.scene, state.renderer);
     registerItems(gltf.scene);
+    // a real door at every building entrance (the model's facades are solid there)
+    state.entrances = createEntrances(state.scene);
+    for (const it of state.items.values()) {
+      if (it.info.interior) fetch(it.info.interior).then((r) => r.json()).then((d) => { state.entrances.add(d); state.needsRender = true; }).catch(() => {});
+    }
     await initRouting();
     $('loading').classList.add('hidden');
     state.needsRender = true;
@@ -769,12 +905,81 @@ async function main() {
     if (state.items.has(id)) setTimeout(() => select(id, true), 300);
     setTimeout(ensureLabels, 1000);
     const reverseRoute = () => (lastRouteParams ? showRoute({ ...lastRouteParams, reverse: !lastRouteParams.reverse }) : null);
-    window.__campus = { state, select, step, items: () => [...state.items.keys()], quality, enterFloor: (id, i) => enterFloor(state.items.get(id), i), exitInterior, showRoute, reverseRoute, clearRoute, tour: () => state.tour, route: () => tourRes, validateNavigationData,
+    window.__campus = { state, select, step, items: () => [...state.items.keys()], quality, enterFloor: (id, i) => enterFloor(state.items.get(id), i), exitInterior, showRoute, showRoom, reverseRoute, clearRoute, tour: () => state.tour, route: () => tourRes, validateNavigationData,
       overview: () => { clearSelection(); flyTo(state.overview.pos, state.overview.target); } };   // QA / integration hook
     window.dispatchEvent(new Event('campus:ready'));   // js/schedule.js waits for this
   } catch (err) {
+    if (err?.code === 'WEBGL_UNAVAILABLE') {
+      showError(
+        'The page is reachable, but the browser could not start WebGL 2. It may be disabled, blocked, or temporarily unavailable. Close other 3D tabs, enable hardware acceleration, or open the preview in a separate tab using an up-to-date browser, then retry.',
+        'الصفحة متاحة، لكن المتصفح لم يتمكّن من تشغيل WebGL 2. قد يكون معطّلًا أو محظورًا أو غير متاح مؤقتًا. أغلق تبويبات العرض ثلاثي الأبعاد الأخرى، وفعّل تسريع الرسومات، أو افتح المعاينة في تبويب مستقل بمتصفح محدّث، ثم أعد المحاولة.'
+      );
+      return;
+    }
     console.error(err);
     showError(`Loading failed: ${err && err.message ? err.message : err}. Check your connection and try again.`);
   }
 }
 main();
+
+function refreshNavigationCopy() {
+  syncTourCheckpoint();
+  const code = getVoiceLanguage();
+  const captionName = obj => code==='en'?(obj?.name_en||english(obj?.name_ar||'')):(obj?.name_ar||obj?.name_en||'');
+  for(const id of ['tour-card','route-panel','voice-row']){$(id).lang=code;$(id).dir=code==='ar'?'rtl':'ltr';}
+
+  const mute = $('voice-mute');
+  if (mute) { mute.textContent=state.voice.muted?'🔇':'🔊';mute.title=code==='en'?(state.voice.muted?'Unmute audio':'Mute audio'):(state.voice.muted?'تشغيل الصوت':'كتم الصوت');mute.setAttribute('aria-label',mute.title); }
+  const nav = state.tour?.state;
+  if(nav)$('nav-state').textContent=code==='en'?english(NAV_STATE_AR[nav]||nav):(NAV_STATE_AR[nav]||nav);
+  if (tourRes?.localized?.[code]) {
+    Object.assign(tourRes, tourRes.localized[code], {lang:code});
+    if(lastRouteParams)lastRouteParams.lang=code;
+    const params=lastRouteParams||{};
+    const item=state.items.get(tourRes.buildingId);
+    const interior=state.interiors.get(tourRes.buildingId);
+    const roomData=interior?.data?.floors?.[tourRes.floorIndex]?.rooms?.find(r=>r.id===tourRes.roomId);
+    const roomName=roomData?captionName(roomData):(code==='en'?english(params.roomLabel||params.room||''):(params.roomLabel||params.room||''));
+    const buildingName=item?captionName(item.info):(code==='en'?english(params.buildingLabel||params.building||''):(params.buildingLabel||params.building||''));
+    const title=params.label?(code==='en'?english(params.label):params.label):roomName||buildingName;
+    const where=[roomName,buildingName].filter(Boolean).join(' · ');
+    $('route-title').textContent=title;$('tour-title').textContent=title;
+    $('route-sub').textContent=where;$('route-summary').textContent=tourRes.summary;
+    $('tour-where').textContent=[where,tourRes.summary].filter(Boolean).join(' · ');
+    $('route-steps').innerHTML=tourRes.steps.map(text=>`<li>${escapeHtml(text)}</li>`).join('');
+    $('route-notes').innerHTML=tourRes.notes.map(text=>`<p>${escapeHtml(text)}</p>`).join('');
+    for(const [id,key] of [['tour-play','pause'],['tour-replay','replay'],['tour-skip','skip'],['tour-steps','steps'],['tour-close','close']]) {$(id).title=TOUR_TEXT[code][key];$(id).setAttribute('aria-label',TOUR_TEXT[code][key]);}
+    showTourStep(currentTourStep,{silent:true});syncTourButtons();syncTourSpeedButton();
+    const pin=document.querySelector('.route-pin.end');if(pin)pin.textContent=roomName;
+  }
+  state.needsRender=true;
+  localizeDOM();
+}
+window.addEventListener('epnu:language',()=>{if(state.voice)refreshNavigationCopy();});
+
+// Audio language is independent of UI and timetable language; never rebuild the route here.
+async function refreshVoiceLanguage() {
+  const code=getVoiceLanguage();
+  const wasMuted=state.voice?.muted;
+  state.voice?.cancel();
+  const voice=createVoice({lang:code});state.voice=voice;
+  if(wasMuted!==voice.muted)voice.toggleMute();
+  const mute=$('voice-mute');
+  if(mute){mute.textContent=voice.muted?'🔇':'🔊';mute.title=code==='en'?(voice.muted?'Unmute audio':'Mute audio'):(voice.muted?'تشغيل الصوت':'كتم الصوت');mute.setAttribute('aria-label',mute.title);}
+  refreshNavigationCopy();
+  await voice.initCues?.();
+  if(state.voice!==voice)return;
+  if(tourRes&&state.tour?.playing){
+    const text=tourRes.localized?.[code]?.steps?.[currentTourStep]||tourRes.steps[currentTourStep]||'';
+    voice.speakA(text,'step:'+currentTourStep,{cue:tourRes.cues?.[currentTourStep]??null});
+  }
+}
+window.addEventListener('epnu:voice-language',()=>{if(state.voice)refreshVoiceLanguage();});
+
+// Relabel the existing scene without reloading/rebuilding any model, moving the camera, or touching narration.
+window.addEventListener('epnu:timetable-language',()=>{
+  for(const it of state.items.values())if(it.label)it.label.element.title=pickMapName(it.info);
+  const selected=state.selected&&state.items.get(state.selected);
+  if(selected)renderFloorButtons(selected);
+  localizeDOM();state.needsRender=true;
+});
