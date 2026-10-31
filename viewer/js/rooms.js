@@ -1,5 +1,6 @@
-// Room / building name matching shared by the timetable panel (schedule.js), the TA admin page
-// (admin.js) and the file parsers (midterm-parse.js). Pure functions, no DOM.
+import { getLanguage } from './i18n.js?v=tour-building-checkpoint-r29-20261031';
+// Room / building name matching shared by the timetable panel (schedule.js) and the exam-room finder
+// (exam-finder.js). Pure functions, no DOM.
 
 export const arDigits = (s) => String(s ?? '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 
@@ -25,7 +26,8 @@ export function canonBuilding(text) {
   return '';
 }
 
-export function roomAr(key) {
+export function roomAr(key, language = getLanguage()) {
+  if (language === 'en') return key;
   let m;
   if ((m = key.match(/^Drawing Hall (\d+)$/))) return `قاعة رسم ${m[1]}`;
   if ((m = key.match(/^Hall (\d+)$/))) return `قاعة ${m[1]}`;
