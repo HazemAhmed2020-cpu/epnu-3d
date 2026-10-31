@@ -1288,7 +1288,7 @@
           "rect": [
             166,
             -12.6,
-            183.56,
+            174,
             -8.8
           ],
           "open": true,
@@ -1357,29 +1357,43 @@
           "id": "hall_3",
           "kind": "hall",
           "rect": [
-            166,
-            -8.8,
+            174,
+            -21.5,
             183.56,
-            1.5
-          ],
-          "door": "w",
-          "front": "e",
-          "name_en": "Lecture Hall 3",
-          "name_ar": "قاعة 3"
-        },
-        {
-          "id": "hall_3_ext",
-          "kind": "room",
-          "rect": [
-            177.2,
-            -17.6,
-            183.3,
             -2.4
           ],
           "door": "w",
           "front": "s",
-          "name_en": "Tutorial hall",
-          "name_ar": "قاعة تمارين"
+          "name_en": "Lecture Hall 3",
+          "name_ar": "قاعة 3"
+        },
+        {
+          "id": "lobby_e",
+          "kind": "lobby",
+          "rect": [
+            166,
+            -8.8,
+            174,
+            1.5
+          ],
+          "open": true,
+          "nolabel": true,
+          "name_en": "Lobby",
+          "name_ar": "اللوبي"
+        },
+        {
+          "id": "lobby_e_n",
+          "kind": "lobby",
+          "rect": [
+            174,
+            -2.4,
+            183.56,
+            1.5
+          ],
+          "open": true,
+          "nolabel": true,
+          "name_en": "Lobby",
+          "name_ar": "اللوبي"
         },
         {
           "id": "wc_s",
