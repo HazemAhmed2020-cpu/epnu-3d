@@ -1,5 +1,5 @@
 {
-  "revision": "planar-arms-same-side-shoulders-r48-20261103",
+  "revision": "replay-campus-route-reset-r49-20261103",
   "versioned_local_imports": true,
   "startup_guard": true,
   "local_changes_only": true,
@@ -51,5 +51,7 @@
   "tour_speed_restored_to_original": true,
   "avatar_gait": "Actual waist-band skin stabilized to pelvis; ground-calibrated leg rotations avoid whole-body bob; arms confined to sagittal planes; each shoulder advances with the same-side foot as explicitly requested; original navigation speeds retained",
   "continuous_intermediate_landings": "Stay inside original staircase, no floor-door detour or pause, smooth positive 1.15–1.65m/s landing passage; exit only at destination",
-  "floor_door_names": "Permanent localized two-sided plaques fixed above each doorway; remain visible whenever their physical floor is visible, independent of active floor or camera"
+  "floor_door_names": "Permanent localized two-sided plaques fixed above each doorway; remain visible whenever their physical floor is visible, independent of active floor or camera",
+  "replay_restores_campus_and_route": true,
+  "replay_resets_follow_camera": true
 }

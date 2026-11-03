@@ -188,7 +188,9 @@ export function createTour({ scene, camera, controls, onStep, onFloor, onProgres
     if (logicalFloor !== floor) {
       floor = logicalFloor;
       telemetry.floorTransitions.push(floor);
-      if (floor >= 0 && onFloor) onFloor(floor);
+      // Outdoor floor -1 must also reach the host: replay/checkpoint/return routes
+      // need to leave the building cutaway and restore the campus + route splines.
+      if (onFloor) onFloor(floor);
     }
 
     // While actively ascending inside stairwell, expose next floor shaft landing without changing logical floor
@@ -678,6 +680,10 @@ export function createTour({ scene, camera, controls, onStep, onFloor, onProgres
       telemetry.floorTransitions = [];
       resetCollisionTelemetry();
       setState('ROUTE_PLANNING', 0);
+      inside = segs[0].kind === 'out' ? 0 : 1;
+      climb = 0;
+      camera.fov = inside ? TOUR_CONFIG.camera.in.fov : TOUR_CONFIG.camera.out.fov;
+      camera.updateProjectionMatrix();
       figure.reset();
       const firstMove = segs.find((s) => Math.hypot(s.b.x - s.a.x, s.b.z - s.a.z) > 0.01);
       if (firstMove) {
@@ -687,8 +693,13 @@ export function createTour({ scene, camera, controls, onStep, onFloor, onProgres
       walker.position.copy(segs[0].a);
       applySegmentAuthority(segs[0], 0);
       place(segs[0], 0, 1, 0.016, true);
-      camPos = segs[0].kind === 'out' ? camera.position.clone() : want.clone();
-      camLook = segs[0].kind === 'out' ? controls.target.clone() : look.clone();
+      // Restart at the first segment's follow pose, never at the previous room's camera.
+      camPos = want.clone();
+      camLook = look.clone();
+      camera.position.copy(camPos);
+      controls.target.copy(camLook);
+      camera.lookAt(camLook);
+      if (onProgress) onProgress(0);
     }
   }
 

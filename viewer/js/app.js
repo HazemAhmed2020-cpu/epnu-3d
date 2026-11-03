@@ -11,7 +11,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { buildInterior } from './interior.js?v=permanent-door-name-plates-r43-20261103';
 import { createCollisionWorld } from './collision.js?v=tour-building-checkpoint-r29-20261031';
 import { createRouter, validateNavigationData } from './route.js?v=permanent-door-name-plates-r43-20261103';
-import { createTour } from './tour.js?v=planar-arms-same-side-shoulders-r48-20261103';
+import { createTour } from './tour.js?v=replay-campus-route-reset-r49-20261103';
 import { loadWalkerAsset } from './walker.js?v=planar-arms-same-side-shoulders-r48-20261103';
 import { applyGateLogos } from './gate-signs.js?v=tour-building-checkpoint-r29-20261031';
 import { createVoice } from './voice.js?v=tour-building-checkpoint-r29-20261031';
