@@ -90,71 +90,51 @@ function stairEastBlocked(interiorData, rect) {
   return false;
 }
 
-/**
- * Authoritative stairwell doorway specification shared across 3D wall cutouts, fire doors, floor name signs,
- * 3D OBB colliders, and multi-floor navigation path planning (`route.js`).
- */
+/** Common shaft frame: keep successive flights aligned even where a floor's survey rectangle differs slightly. */
+function stairLayout(rect, interiorData = null) {
+  let [x0, y0, x1, y1] = rect;
+  for (const floor of interiorData?.floors || []) {
+    const match = floor.rooms.find(r => r.kind === 'stair'
+      && Math.min(r.rect[2], rect[2]) - Math.max(r.rect[0], rect[0]) > (rect[2] - rect[0]) * 0.8
+      && Math.min(r.rect[3], rect[3]) - Math.max(r.rect[1], rect[1]) > (rect[3] - rect[1]) * 0.8);
+    if (match) {
+      x0 = Math.max(x0, match.rect[0]); y0 = Math.max(y0, match.rect[1]);
+      x1 = Math.min(x1, match.rect[2]); y1 = Math.min(y1, match.rect[3]);
+    }
+  }
+  const blocked = (x1 - x0) >= (y1 - y0) && stairEastBlocked(interiorData, rect);
+  // Where lifts occupy the east face, rotate the flights inside the existing shaft,
+  // not the lift cores: the returning flight now faces the north/south corridor door.
+  const side = blocked ? ((y0 + y1) / 2 > -62.5 ? 'n' : 's')
+    : ((x1 - x0) >= (y1 - y0) ? 'e' : 'n');
+  const alongX = side === 'e' || side === 'w';
+  const alongSign = side === 's' || side === 'w' ? -1 : 1;
+  const lo = alongX ? x0 : y0, hi = alongX ? x1 : y1;
+  const along0 = alongSign > 0 ? lo : -hi, along1 = alongSign > 0 ? hi : -lo;
+  const cross0 = alongX ? y0 : x0, cross1 = alongX ? y1 : x1;
+  const L = along1 - along0, W = cross1 - cross0;
+  const width = Math.min(W * 0.44, (W - 0.80) / 2);
+  const laneA = cross0 + width / 2 + 0.30;
+  const laneB = cross1 - width / 2 - 0.30;
+  const eastLanding = blocked ? 1.65 : Math.min(1.50, L * 0.16);
+  const pointAt = (along, cross) => alongX ? [along * alongSign, cross] : [cross, along * alongSign];
+  return { side, alongX, alongSign, along0, along1, cross0, cross1, L, W, width, laneA, laneB, eastLanding, pointAt };
+}
+
+/** One authoritative front-facing doorway for wall cutouts, doors, colliders, signage and route planning. */
 export function stairDoorSpec(interiorData, stairRoom) {
+  const layout = stairLayout(stairRoom.rect, interiorData);
+  const { side, along1, laneB, eastLanding, pointAt } = layout;
   const [x0, y0, x1, y1] = stairRoom.rect;
-  const alongX = (x1 - x0) >= (y1 - y0);
-  const blocked = alongX && stairEastBlocked(interiorData, stairRoom.rect);
-  if (alongX && stairRoom.door === 'e') {
-    // A floor may open its stairwell eastward even when lifts sit east of the shaft higher up
-    // (Engineering Building 1 ground floor: the right stair's door faces the lobby by the main entrance).
-    const midY = (y0 + y1) / 2;
-    return {
-      side: 'e',
-      doorW: 1.50,
-      eastLanding: blocked ? 1.65 : 1.50,
-      at: [x1, midY],
-      outside: [x1 + 1.35, midY],
-      landingMid: [x1 - 0.85, midY],
-      signPos: [x1 + 0.42, midY],
-    };
-  }
-  if (blocked) {
-    // East wall borders lift shafts on upper floors (`bld_e2`): open directly from the 1.65 m East Landing
-    // onto the 3.0 m North Corridor (`stair_n`) or 3.0 m South Corridor (`stair_s`).
-    const eastLanding = 1.65;
-    const doorX = x1 - 0.85;
-    const doorW = 1.50;
-    const isNorth = stairRoom.id === 'stair_n' || ((y0 + y1) / 2 > -62.5);
-    const side = isNorth ? 'n' : 's';
-    const wallY = isNorth ? y1 : y0;
-    const outSign = isNorth ? 1 : -1;
-    return {
-      side,
-      doorW,
-      eastLanding,
-      at: [doorX, wallY],
-      outside: [doorX, wallY + outSign * 1.35],
-      landingMid: [doorX, wallY - outSign * 1.15],
-      signPos: [doorX, wallY + outSign * 0.42],
-    };
-  }
-  const eastLanding = 1.50;
-  const doorW = 1.60;
-  if (alongX) {
-    const midY = (y0 + y1) / 2;
-    return {
-      side: 'e',
-      doorW,
-      eastLanding,
-      at: [x1, midY],
-      outside: [x1 + 1.35, midY],
-      landingMid: [x1 - 0.85, midY],
-      signPos: [x1 + 0.42, midY],
-    };
-  }
-  const midX = (x0 + x1) / 2;
+  const wallAlong = side === 'e' ? x1 : side === 'w' ? -x0 : side === 'n' ? y1 : -y0;
   return {
-    side: 'n',
-    doorW,
+    side,
+    doorW: side === 'e' ? 1.60 : 1.50,
     eastLanding,
-    at: [midX, y1],
-    outside: [midX, y1 + 1.35],
-    landingMid: [midX, y1 - 0.85],
-    signPos: [midX, y1 + 0.42],
+    at: pointAt(wallAlong, laneB),
+    outside: pointAt(wallAlong + 1.35, laneB),
+    landingMid: pointAt(along1 - 0.85, laneB),
+    signPos: pointAt(wallAlong + 0.42, laneB),
   };
 }
 
@@ -804,14 +784,9 @@ function exteriorWindows(B, segs, clearH) {
 // Co-designed structural switchback stair geometry shared between interior.js, collision.js, and route.js.
 // Guarantees 100% open shaft headroom (`>= +2.00 m`) above every step & half-landing on all 4 floors.
 export function stairProfile(rect, rise, interiorData = null) {
-  const [x0, y0, x1, y1] = rect;
-  const alongX = (x1 - x0) >= (y1 - y0);
-  const along0 = alongX ? x0 : y0, along1 = alongX ? x1 : y1;
-  const cross0 = alongX ? y0 : x0, cross1 = alongX ? y1 : x1;
-  const L = along1 - along0, W = cross1 - cross0;
-  const eastBlocked = alongX && stairEastBlocked(interiorData, rect);
-  const eastLanding = eastBlocked ? 1.65 : Math.min(1.50, L * 0.16);
-  const topApron = 0.35; // level bridge apron inside open shaft before slab rim
+  const layout = stairLayout(rect, interiorData);
+  const { alongX, alongSign, along0, along1, cross0, cross1, L, W, width, laneA, laneB, eastLanding, pointAt } = layout;
+  const topApron = 0.35;
   const westLanding = Math.min(1.60, L * 0.17);
   const flightStart = along1 - eastLanding - topApron;
   const flightEnd = along0 + westLanding;
@@ -819,17 +794,11 @@ export function stairProfile(rect, rise, interiorData = null) {
   const nF = Math.max(4, Math.round(Math.max(8, Math.round(Math.abs(rise) / 0.22)) / 2));
   const n = nF * 2;
   const run = runLen / nF;
-  const width = W * 0.44;
-  // Choose `laneA` closest to the stairwell entrance side so entering Flight 1 is swift & direct
-  const isNorthDoor = eastBlocked && ((y0 + y1) / 2 > -62.5);
-  const lowLane = cross0 + width / 2 + 0.30;
-  const highLane = cross1 - width / 2 - 0.30;
-  const laneA = isNorthDoor ? highLane : lowLane;
-  const laneB = isNorthDoor ? lowLane : highLane;
   const stepRise = rise / n, half = rise / 2;
-  const P = (along, cross, h, land) => alongX
-    ? { x: along, y: cross, h, ...(land ? { land: true } : {}) }
-    : { x: cross, y: along, h, ...(land ? { land: true } : {}) };
+  const P = (along, cross, h, land) => {
+    const [x, y] = pointAt(along, cross);
+    return { x, y, h, ...(land ? { land: true } : {}) };
+  };
   const steps = [], walk = [];
   for (let i = 0; i < nF; i++) {
     const p = P(flightStart - run * (i + 0.5), laneA, stepRise * (i + 1));
@@ -841,7 +810,7 @@ export function stairProfile(rect, rise, interiorData = null) {
     const p = P(flightEnd + run * (j + 0.5), laneB, half + stepRise * (j + 1));
     steps.push(p); walk.push(p);
   }
-  // Level top apron step flush at `h = rise` inside shaft cutout before stepping onto East Floor Landing
+  // Level top apron flush at h = rise, aligned with the destination doorway
   walk.push(P(along1 - eastLanding - 0.22, laneB, rise, true));
 
   const landings = [
@@ -853,7 +822,10 @@ export function stairProfile(rect, rise, interiorData = null) {
     { from: flightEnd, to: flightStart, cross: laneB, hFrom: half, hTo: rise },
   ];
   return {
-    steps, walk, flights, landings, alongX, along0, along1, cross0, cross1,
+    steps, walk, flights, landings, alongX, alongSign, along0, along1, cross0, cross1,
+    pointAt, doorSide: layout.side,
+    entryLanding: pointAt(along1 - eastLanding / 2, laneA),
+    arrivalLanding: pointAt(along1 - eastLanding / 2, laneB),
     n, run, width, laneA, laneB, landingDepth: westLanding, eastLanding, topApron, flightStart, flightEnd,
   };
 }
@@ -861,7 +833,7 @@ export function stairProfile(rect, rise, interiorData = null) {
 // Instanced structural reinforced-concrete switchback staircase (treads, nosings, risers, slanted stringers, landing, handrails)
 function stairs(B, rect, rise, interiorData = null, collisionWorld = null, floorIndex = 0, levelY = 0) {
   const prof = stairProfile(rect, rise, interiorData);
-  const { alongX, run, width, n } = prof;
+  const { alongX, alongSign, run, width, n } = prof;
   const stepRise = rise / n;
   const treadMat = mat(0xd8d0c1, 0.52, 0.02);
   const riserMat = mat(0xe6dfd3, 0.68, 0.0);
@@ -878,21 +850,20 @@ function stairs(B, rect, rise, interiorData = null, collisionWorld = null, floor
     const noseOffset = -dirSign * (run / 2 - 0.018);
     B.add(
       nosingMat,
-      alongX ? s.x + noseOffset : s.x, s.h - 0.004, alongX ? -s.y : -(s.y + noseOffset),
+      alongX ? s.x + noseOffset * alongSign : s.x, s.h - 0.004, alongX ? -s.y : -(s.y + noseOffset * alongSign),
       alongX ? 0.036 : width - 0.04, 0.012, alongX ? width - 0.04 : 0.036,
     );
     const riserOffset = -dirSign * (run / 2);
     B.add(
       riserMat,
-      alongX ? s.x + riserOffset : s.x, s.h - stepRise / 2, alongX ? -s.y : -(s.y + riserOffset),
+      alongX ? s.x + riserOffset * alongSign : s.x, s.h - stepRise / 2, alongX ? -s.y : -(s.y + riserOffset * alongSign),
       alongX ? 0.035 : width, stepRise, alongX ? width : 0.035,
     );
   });
 
-  // Ground transition step apron at start of Flight 1 so first tread joins flush with East Landing
-  const [ax, ay, az] = alongX
-    ? [prof.along1 - prof.eastLanding - prof.topApron / 2, -0.11, -prof.laneA]
-    : [prof.laneA, -0.11, -(prof.along1 - prof.eastLanding - prof.topApron / 2)];
+  // Ground transition apron joining the first tread to the doorway-side landing
+  const apron = prof.pointAt(prof.along1 - prof.eastLanding - prof.topApron / 2, prof.laneA);
+  const [ax, ay, az] = [apron[0], -0.11, -apron[1]];
   B.add(
     treadMat, ax, ay, az,
     alongX ? prof.topApron + 0.16 : width, 0.22, alongX ? width : prof.topApron + 0.16,
@@ -902,14 +873,14 @@ function stairs(B, rect, rise, interiorData = null, collisionWorld = null, floor
   for (const l of prof.landings) {
     B.add(
       treadMat,
-      alongX ? l.alongC : l.crossC, l.h - landingThick / 2, -(alongX ? l.crossC : l.alongC),
+      prof.pointAt(l.alongC, l.crossC)[0], l.h - landingThick / 2, -prof.pointAt(l.alongC, l.crossC)[1],
       alongX ? l.alongSize + 0.12 : l.crossSize, landingThick, alongX ? l.crossSize : l.alongSize + 0.12,
     );
     if (collisionWorld && Math.abs(l.h - rise * 0.5) < 0.2) {
       collisionWorld.addStairSoffit(
         floorIndex, alongX,
         l.crossC - l.crossSize * 0.5, l.crossC + l.crossSize * 0.5,
-        l.alongC - l.alongSize * 0.5, l.alongC + l.alongSize * 0.5,
+        (l.alongC - l.alongSize * 0.5) * alongSign, (l.alongC + l.alongSize * 0.5) * alongSign,
         levelY + l.h - landingThick, levelY + l.h - landingThick,
       );
     }
@@ -917,8 +888,8 @@ function stairs(B, rect, rise, interiorData = null, collisionWorld = null, floor
 
   const railMat = mat(0x46525f, 0.36, 0.65);
   const [x0, y0, x1, y1] = rect;
-  const cross0 = alongX ? y0 : x0, cross1 = alongX ? y1 : x1, midCross = (cross0 + cross1) / 2;
-  const toXYZ = (along, cross, h) => (alongX ? [along, h, -cross] : [cross, h, -along]);
+  const midCross = (prof.cross0 + prof.cross1) / 2;
+  const toXYZ = (along, cross, h) => { const [x, y] = prof.pointAt(along, cross); return [x, h, -y]; };
 
   for (const f of prof.flights) {
     const len = Math.abs(f.to - f.from), dh = f.hTo - f.hFrom;
@@ -931,13 +902,13 @@ function stairs(B, rect, rise, interiorData = null, collisionWorld = null, floor
     B.add(
       soffitMat, wx, wy, wz,
       alongX ? slopeLen : width, 0.15, alongX ? width : slopeLen,
-      alongX ? 0 : slopeAng, 0, alongX ? slopeAng : 0,
+      alongX ? 0 : slopeAng * alongSign, 0, alongX ? slopeAng * alongSign : 0,
     );
     if (collisionWorld) {
       collisionWorld.addStairSoffit(
         floorIndex, alongX,
         f.cross - width * 0.5, f.cross + width * 0.5,
-        f.from, f.to,
+        f.from * alongSign, f.to * alongSign,
         levelY + f.hFrom - stepRise * 0.72 - 0.075,
         levelY + f.hTo - stepRise * 0.72 - 0.075,
       );
@@ -959,7 +930,7 @@ function stairs(B, rect, rise, interiorData = null, collisionWorld = null, floor
     B.add(
       railMat, rx, ry, rz,
       alongX ? rSlopeLen : 0.055, 0.055, alongX ? 0.055 : rSlopeLen,
-      alongX ? 0 : slopeAng, 0, alongX ? slopeAng : 0,
+      alongX ? 0 : slopeAng * alongSign, 0, alongX ? slopeAng * alongSign : 0,
     );
     const [rcx, , rcz] = toXYZ(rMid, cross, 0);
     if (collisionWorld) {
@@ -990,14 +961,42 @@ function label(text_en, text_ar, cls) {
   return new CSS2DObject(el);
 }
 
-function doorSign(text_en, text_ar) {
-  const el = document.createElement('div');
-  el.className = 'door-sign';
-  el.dataset.nameEn = text_en || text_ar || ''; el.dataset.nameAr = text_ar || text_en || '';
-  el.lang = getLanguage(); el.dir = getLanguage() === 'ar' ? 'rtl' : 'ltr';
-  el.textContent = getLanguage() === 'en' ? el.dataset.nameEn : el.dataset.nameAr;
-  if (text_en && text_en !== el.textContent) el.title = text_en;
-  return new CSS2DObject(el);
+// A real sign fixed to the doorway lintel, not a screen-facing floating label.
+function doorSign(text_en, text_ar, width = 1.44) {
+  const sign = new THREE.Group();
+  sign.name = 'floor-door-sign';
+  sign.userData = { floorDoorSign: true, name_en: text_en, name_ar: text_ar };
+  const textureFor = language => {
+    const text = (language === 'ar' ? text_ar : text_en) || text_en || text_ar || '';
+    const key = 'floor-door-sign:' + language + ':' + text;
+    if (!texCache.has(key)) {
+      const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#16305e'; ctx.fillRect(0, 0, 1024, 256);
+      ctx.fillStyle = '#ff7a1a'; ctx.fillRect(0, 238, 1024, 18);
+      ctx.strokeStyle = '#dbe5f4'; ctx.lineWidth = 5; ctx.strokeRect(10, 10, 1004, 226);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 100px Tahoma, Arial, sans-serif';
+      ctx.direction = language === 'ar' ? 'rtl' : 'ltr'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, 512, 125, 920);
+      const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
+      texture.userData = { language, text }; texCache.set(key, texture);
+    }
+    return texCache.get(key);
+  };
+  const material = new THREE.MeshBasicMaterial({ map: textureFor(getLanguage()), toneMapped: false });
+  const geometry = new THREE.PlaneGeometry(width, 0.36);
+  for (const facing of [1, -1]) {
+    const plate = new THREE.Mesh(geometry, material);
+    plate.name = facing > 0 ? 'floor-name-corridor-face' : 'floor-name-stair-face';
+    plate.position.z = facing * (WALL_T / 2 + 0.012);
+    if (facing < 0) plate.rotation.y = Math.PI;
+    plate.onBeforeRender = () => {
+      const texture = textureFor(getLanguage());
+      if (material.map !== texture) { material.map = texture; material.needsUpdate = true; }
+    };
+    sign.add(plate);
+  }
+  return sign;
 }
 
 function stairDoor(group, B, interiorData, stairRoom, wallH, wallMat, floorEn, floorAr, collisionWorld = null, floorIndex = 0, levelY = 0) {
@@ -1029,6 +1028,7 @@ function stairDoor(group, B, interiorData, stairRoom, wallH, wallMat, floorEn, f
   const leafW = doorW * 0.5 - 0.03;
   const doorGroup = new THREE.Group();
   doorGroup.name = 'floor-door';
+  doorGroup.userData = { stairId: stairRoom.id, side: spec.side, at: [...spec.at], outside: [...spec.outside] };
   const woodLeafMat = mat(0x9b7650, 0.65);
   const handleMat = mat(0xadb5bd, 0.35, 0.7);
   const flushDist = WALL_T * 0.5 + 0.055;
@@ -1058,8 +1058,11 @@ function stairDoor(group, B, interiorData, stairRoom, wallH, wallMat, floorEn, f
   }
   group.add(doorGroup);
 
-  const sign = doorSign(floorEn, floorAr);
-  sign.position.set(spec.signPos[0], doorH + 0.35, -spec.signPos[1]);
+  const sign = doorSign(floorEn, floorAr, doorW - 0.16);
+  sign.userData.floorIndex = floorIndex; sign.userData.stairId = stairRoom.id;
+  sign.position.set(spec.at[0], doorH + 0.25, -spec.at[1]);
+  const normal = { e: [1, 0], w: [-1, 0], n: [0, -1], s: [0, 1] }[spec.side];
+  sign.rotation.y = Math.atan2(normal[0], normal[1]);
   group.add(sign);
   return sign;
 }
@@ -1075,7 +1078,14 @@ function buildLiftCore(B, r, clearH, wallMat) {
   const steelMat = mat(0xbcc5ce, 0.28, 0.76);
   const frameMat = mat(0x4b535d, 0.42, 0.55);
   const Out = WALL_T / 2 + 0.028;
-  for (const [cx0, cy0, cx1, cy1] of roomCells(r)) {
+  // A front-facing bank needs distinct cars along the facade, not behind one another.
+  // Explicit per-core orientation leaves every unrelated lift bank unchanged.
+  const cells = r.bank_axis === 'y' && r.split > 1
+    ? Array.from({ length: r.split }, (_, i) => [
+      x0, y0 + (y1 - y0) * i / r.split, x1, y0 + (y1 - y0) * (i + 1) / r.split,
+    ])
+    : roomCells(r);
+  for (const [cx0, cy0, cx1, cy1] of cells) {
     const cx = (cx0 + cx1) / 2, cy = (cy0 + cy1) / 2;
     const horiz = face === 'n' || face === 's';
     const px = face === 'e' ? x1 + Out : face === 'w' ? x0 - Out : cx;
@@ -1155,9 +1165,12 @@ function addCeilingLuminaires(B, f, clearH, ceilingHoleRects = [], lobbyBatch = 
 
 export function stairShaftHoleRect(rect, interiorData = null) {
   const [x0, y0, x1, y1] = rect;
-  const alongX = (x1 - x0) >= (y1 - y0);
-  const landD = (alongX && stairEastBlocked(interiorData, rect)) ? 1.65 : 1.50;
-  return alongX ? [x0 + 0.05, y0 + 0.05, x1 - landD, y1 - 0.05] : [x0 + 0.05, y0 + 0.05, x1 - 0.05, y1 - landD];
+  const layout = stairLayout(rect, interiorData);
+  const edge = (layout.along1 - layout.eastLanding) * layout.alongSign;
+  if (layout.side === 'e') return [x0 + 0.05, y0 + 0.05, edge, y1 - 0.05];
+  if (layout.side === 'w') return [edge, y0 + 0.05, x1 - 0.05, y1 - 0.05];
+  if (layout.side === 's') return [x0 + 0.05, edge, x1 - 0.05, y1 - 0.05];
+  return [x0 + 0.05, y0 + 0.05, x1 - 0.05, edge];
 }
 
 function makeShapeWithHoles(footprint, holeRects) {
@@ -1299,7 +1312,11 @@ export function buildInterior(data) {
           : null;
         if (below) {
           const hole = stairShaftHoleRect(below.rect, data);
-          if ((x1 - x0) >= (y1 - y0)) px0 = hole[2]; else py0 = hole[3];
+          const side = stairLayout(below.rect, data).side;
+          if (side === 'e') px0 = hole[2];
+          else if (side === 'w') px1 = hole[0];
+          else if (side === 's') py1 = hole[1];
+          else py0 = hole[3];
         }
         const w = px1 - px0, d = py1 - py0;
         if (w > 0.05 && d > 0.05) {
@@ -1417,7 +1434,9 @@ export function buildInterior(data) {
       f.cutUniform.value = (aerialCutaway && i === sliceIdx) ? 1.0 : 0.0;
       if (f.lobbyCeilingPanels) f.lobbyCeilingPanels.visible = !(aerialCutaway && i === sliceIdx);
       f.furnitureGroup.visible = Math.abs(i - activeLabelIdx) <= 1;
-      for (const l of f.labels) l.visible = (i === activeLabelIdx);
+      // Door names belong permanently to their physical doorway, not to the active-floor label slot.
+      // The parent floor group handles cutaway visibility; camera/floor changes never transfer this sign.
+      for (const l of f.labels) l.visible = l.userData.floorDoorSign ? true : (i === activeLabelIdx);
     });
   }
 

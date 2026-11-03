@@ -1,3 +1,4 @@
+import { loadStaticJSON } from './static-data.js?v=static-data-reuse-r30-20261102';
 import { getLanguage, getVoiceLanguage, getMapLanguage, pickMapName, t, english, pickName, localizeDOM } from './i18n.js?v=tour-building-checkpoint-r29-20261031';
 // EPNU interactive 3D campus guide.
 // Three.js r186 (vendored in ./lib, no CDN). Model: models/campus_model.glb (Draco + EXT_mesh_gpu_instancing + WebP).
@@ -7,11 +8,11 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import { buildInterior } from './interior.js?v=tour-building-checkpoint-r29-20261031';
+import { buildInterior } from './interior.js?v=permanent-door-name-plates-r43-20261103';
 import { createCollisionWorld } from './collision.js?v=tour-building-checkpoint-r29-20261031';
-import { createRouter, validateNavigationData } from './route.js?v=tour-building-checkpoint-r29-20261031';
-import { createTour } from './tour.js?v=tour-building-checkpoint-r29-20261031';
-import { loadWalkerAsset } from './walker.js?v=tour-building-checkpoint-r29-20261031';
+import { createRouter, validateNavigationData } from './route.js?v=permanent-door-name-plates-r43-20261103';
+import { createTour } from './tour.js?v=planar-arms-same-side-shoulders-r48-20261103';
+import { loadWalkerAsset } from './walker.js?v=planar-arms-same-side-shoulders-r48-20261103';
 import { applyGateLogos } from './gate-signs.js?v=tour-building-checkpoint-r29-20261031';
 import { createVoice } from './voice.js?v=tour-building-checkpoint-r29-20261031';
 import { createEntrances } from './entrances.js?v=tour-building-checkpoint-r29-20261031';
@@ -157,12 +158,10 @@ function loadSky() {
 
 async function loadInfo() {
   try {
-    const r = await fetch('data/buildings.json', { cache: 'no-cache' });
-    if (!r.ok) throw new Error(r.status);
-    state.info = await r.json();
+    state.info = await loadStaticJSON('data/buildings.json');
   } catch (e) { console.warn('buildings.json not loaded; using glTF extras only', e); state.info = {}; }
   try {
-    const [p, r] = await Promise.all(['data/campus_paths.json', 'data/room_index.json'].map((u) => fetch(u, { cache: 'no-cache' }).then((x) => (x.ok ? x.json() : null))));
+    const [p, r] = await Promise.all(['data/campus_paths.json', 'data/room_index.json'].map((u) => loadStaticJSON(u).catch((error) => { if (error.status) return null; throw error; })));
     state.paths = p; state.roomIndex = r || { buildings: {}, rooms: {}, unassigned: {} };
   } catch (e) { console.warn('directions data not loaded', e); }
 }
@@ -281,9 +280,7 @@ async function getInterior(it) {
   if (state.interiors.has(it.id)) return state.interiors.get(it.id);
   if (interiorLoads.has(it.id)) return interiorLoads.get(it.id);
   const load = (async () => {
-    const r = await fetch(it.info.interior, { cache: 'no-cache' });
-    if (!r.ok) throw new Error(`${it.info.interior}: ${r.status}`);
-    const data = await r.json();
+    const data = await loadStaticJSON(it.info.interior);
     const interior = buildInterior(data);
     interior.data = data;
     interior.group.visible = false;
@@ -607,10 +604,14 @@ async function initRouting() {
     syncTourButtons();
   });
   $('tour-building-checkpoint').addEventListener('click', () => {
-    if (!tourRes?.ok || !state.tour.getBuildingCheckpoint()) return;
+    const checkpoint = state.tour.getBuildingCheckpoint();
+    if (!tourRes?.ok || !checkpoint) return;
     state.voice?.cancel();
+    exitInterior();
+    state.anim = null;
     document.documentElement.classList.add('touring');
     if (state.tour.startFromBuilding()) {
+      showTourStep(checkpoint.step, { silent: true });
       state.voice?.resume();
       syncTourButtons();
       state.needsRender = true;
@@ -712,7 +713,7 @@ function syncTourCheckpoint() {
     $('tour-indoor-label').style.flexBasis = `${100 - percent}%`;
   }
   const en = getVoiceLanguage() === 'en';
-  const action = en ? 'At the building? Start here and continue to your room' : 'أنت عند الكلية؟ اضغط هنا عشان تبدأ من المدخل وتكمل للروم';
+  const action = en ? 'At the building? Start outside, then enter and continue to your room' : 'أنت عند الكلية؟ اضغط هنا عشان تبدأ من برّه المبنى وتدخل وتكمل للروم';
   button.title = action; button.setAttribute('aria-label', action);
 }
 
@@ -723,7 +724,15 @@ function showTourStep(i, { silent = false } = {}) {
   $('tour-num').textContent = String(i + 1);
   $('tour-count').textContent = tt.step(i + 1, tourRes.steps.length);
   const el = $('tour-step');
-  el.textContent = tourRes.steps[i] || '';
+  const checkpoint = state.tour?.getBuildingCheckpoint();
+  const atBuilding = i === 0 && state.tour?.currentFloor === -1
+    && checkpoint && state.tour.progress >= checkpoint.progress;
+  const building = atBuilding ? state.items.get(tourRes.buildingId)?.info : null;
+  el.textContent = atBuilding
+    ? (getVoiceLanguage() === 'en'
+      ? `You are outside ${building?.name_en || 'your building'}. Enter through the main entrance and continue to your room.`
+      : `إنت دلوقتي قدّام ${building?.name_ar || 'مبنى الكلية'}. ادخل من الباب الرئيسي وكمّل للروم.`)
+    : (tourRes.steps[i] || '');
   el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap');
   document.querySelectorAll('#route-steps li').forEach((li, k) => li.classList.toggle('current', k === i));
   // Spoken form of this leg's instruction (Arabic tours): one announcement per leg.
@@ -895,7 +904,7 @@ async function main() {
     // a real door at every building entrance (the model's facades are solid there)
     state.entrances = createEntrances(state.scene);
     for (const it of state.items.values()) {
-      if (it.info.interior) fetch(it.info.interior).then((r) => r.json()).then((d) => { state.entrances.add(d); state.needsRender = true; }).catch(() => {});
+      if (it.info.interior) loadStaticJSON(it.info.interior).then((d) => { state.entrances.add(d); state.needsRender = true; }).catch(() => {});
     }
     await initRouting();
     $('loading').classList.add('hidden');

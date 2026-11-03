@@ -1,5 +1,5 @@
 {
-  "revision": "tour-building-checkpoint-r29-20261031",
+  "revision": "planar-arms-same-side-shoulders-r48-20261103",
   "versioned_local_imports": true,
   "startup_guard": true,
   "local_changes_only": true,
@@ -34,5 +34,22 @@
   "css2d_label_origin": "physical top-left, independent of page RTL",
   "individual_label_text_direction_preserved": true,
   "tour_building_checkpoint": true,
-  "tour_continuous_without_mandatory_pause": true
+  "tour_continuous_without_mandatory_pause": true,
+  "front_facing_stair_doors": "Both buildings, both stairs, all floors; arrival flight aligned with doorway",
+  "static_data_shared_in_memory": true,
+  "building1_service_core": "East-facing lift bank to the left/north of stair door when exiting toward the lobby; aligned on all floors; rooms unchanged",
+  "tour_building_checkpoint_starts": "Outdoor destination-building forecourt node; walk through entrance before indoor leg",
+  "tour_speed_boost": "Explicit user choice: 1x / 1.5x / 2x; speech unchanged",
+  "tour_base_speed_mps": {
+    "out": 28.0,
+    "door": 2.0,
+    "in": 2.35,
+    "stair_approach": 1.85,
+    "stair": 1.65,
+    "landing": 1.85
+  },
+  "tour_speed_restored_to_original": true,
+  "avatar_gait": "Actual waist-band skin stabilized to pelvis; ground-calibrated leg rotations avoid whole-body bob; arms confined to sagittal planes; each shoulder advances with the same-side foot as explicitly requested; original navigation speeds retained",
+  "continuous_intermediate_landings": "Stay inside original staircase, no floor-door detour or pause, smooth positive 1.15–1.65m/s landing passage; exit only at destination",
+  "floor_door_names": "Permanent localized two-sided plaques fixed above each doorway; remain visible whenever their physical floor is visible, independent of active floor or camera"
 }

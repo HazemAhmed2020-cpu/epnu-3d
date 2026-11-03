@@ -4,7 +4,7 @@
 // - Distance-synchronized articulated student character animation (`walker.js`)
 // - Horizontal human eye-level follow camera (`~1.62 m`) with smooth damping & 3D raycast wall/ceiling collision safety
 import * as THREE from 'three';
-import { createWalkerFigure } from './walker.js?v=tour-building-checkpoint-r29-20261031';
+import { createWalkerFigure } from './walker.js?v=planar-arms-same-side-shoulders-r48-20261103';
 import { CHAR_COLLIDER } from './collision.js?v=tour-building-checkpoint-r29-20261031';
 
 export const TOUR_CONFIG = {
@@ -16,6 +16,7 @@ export const TOUR_CONFIG = {
     stair: 1.65,          // crisp step-by-step stair ascent speed (m/s)
     landing: 1.85,        // crossing verified floor landing (m/s)
   },
+  landingPassThrough: { edgeSpeed: 1.65, minSpeed: 1.15 }, // continuous gentle slowdown, never a stop
   pause: {
     start: 1.2,
     end: 0.5,
@@ -278,6 +279,29 @@ export function createTour({ scene, camera, controls, onStep, onFloor, onProgres
     desiredPos.copy(_anchor).addScaledVector(_rayDir, fullDist * camPull);
   }
 
+  // Shared positive-velocity time law across a whole intermediate landing, not a stop at each point.
+  function passageFraction(tau, amplitude) {
+    return tau + amplitude * Math.sin(2 * Math.PI * tau) / (2 * Math.PI);
+  }
+  function inversePassage(fraction, amplitude) {
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 40; i++) {
+      const mid = (lo + hi) / 2;
+      if (passageFraction(mid, amplitude) < fraction) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+  function segmentFraction(s, at) {
+    if (!s.passage) return THREE.MathUtils.clamp((at - s.t0) / s.dur, 0, 1);
+    const p = s.passage, tau = THREE.MathUtils.clamp((at - p.t0) / p.duration, 0, 1);
+    return THREE.MathUtils.clamp((p.length * passageFraction(tau, p.amplitude) - s.passageOffset) / s.len, 0, 1);
+  }
+  function segmentSpeed(s, at) {
+    if (!s.passage) return s.speed || 0;
+    const p = s.passage, tau = THREE.MathUtils.clamp((at - p.t0) / p.duration, 0, 1);
+    return p.meanSpeed * (1 + p.amplitude * Math.cos(2 * Math.PI * tau));
+  }
+
   function start(res) {
     segs = [];
     buildingId = res.buildingId || null;
@@ -314,10 +338,36 @@ export function createTour({ scene, camera, controls, onStep, onFloor, onProgres
         floor: tr[i].floor,
         fromFloor: tr[i - 1].floor,
         kind: tr[i].kind,
+        throughFloor: !!tr[i].throughFloor,
       });
       total += dur;
     }
-    total += TOUR_CONFIG.pause.end;
+    // Re-time only internal pass-through landings; all original corridor, stair and campus speeds stay intact.
+    let cursor = segs[0].dur;
+    for (let i = 1; i < segs.length;) {
+      const first = segs[i];
+      if (first.kind !== 'landing' || !first.throughFloor) {
+        first.t0 = cursor; cursor += first.dur; i++; continue;
+      }
+      let end = i, length = 0;
+      while (end < segs.length && segs[end].kind === 'landing' && segs[end].throughFloor
+          && segs[end].floor === first.floor) length += segs[end++].len;
+      const { edgeSpeed, minSpeed } = TOUR_CONFIG.landingPassThrough;
+      const meanSpeed = (edgeSpeed + minSpeed) / 2;
+      const passage = { t0: cursor, length, meanSpeed, duration: length / meanSpeed,
+        amplitude: (edgeSpeed - minSpeed) / (edgeSpeed + minSpeed) };
+      let offset = 0, previousTau = 0;
+      for (let j = i; j < end; j++) {
+        const s = segs[j]; s.passage = passage; s.passageOffset = offset;
+        offset += s.len;
+        const tau = j === end - 1 ? 1 : inversePassage(offset / length, passage.amplitude);
+        s.t0 = cursor + previousTau * passage.duration;
+        s.dur = (tau - previousTau) * passage.duration;
+        s.speed = meanSpeed; previousTau = tau;
+      }
+      cursor += passage.duration; i = end;
+    }
+    total = cursor + TOUR_CONFIG.pause.end;
     computeStates();
 
     time = 0;
@@ -485,14 +535,15 @@ export function createTour({ scene, camera, controls, onStep, onFloor, onProgres
       }
       prevSegIdx = nextIdx;
       activeSeg = segs[nextIdx];
-      const u = THREE.MathUtils.clamp((time - activeSeg.t0) / activeSeg.dur, 0, 1);
+      const u = segmentFraction(activeSeg, time);
       headingDelta += place(activeSeg, u, 1 - Math.pow(0.015, subDt), subDt);
     }
 
-    const physicalSpeed = playing ? (activeSeg.speed || 0) : 0;
+    const physicalSpeed = playing ? segmentSpeed(activeSeg, time) : 0;
     collisionTelemetry.lastSpeedMps = +(physicalSpeed * playbackRate).toFixed(3);
-    figure.update(motionDt, {
-      speed: physicalSpeed,
+    // Keep the gait clock in real time: navigation fast-forward must not speed up head/limb oscillation.
+    figure.update(dt, {
+      speed: physicalSpeed * playbackRate,
       isStair: activeSeg.kind === 'stair',
       headingDelta,
     });
@@ -539,7 +590,13 @@ export function createTour({ scene, camera, controls, onStep, onFloor, onProgres
   function buildingCheckpointIndex() {
     // Reverse/indoor-only routes have no gate-to-building leg to skip.
     if (!segs.length || segs[0].kind !== 'out') return -1;
-    return segs.findIndex(s => s.kind === 'door');
+    const doorIndex = segs.findIndex(s => s.kind === 'door');
+    if (doorIndex < 1) return -1;
+    // The final campus-path leg starts at this building's forecourt/mouth node,
+    // not at the door threshold. Reuse that real route segment without changing the route.
+    const approachIndex = doorIndex - 1;
+    return segs[approachIndex].kind === 'out' && segs[approachIndex].len > 0.008
+      ? approachIndex : -1;
   }
 
   function getBuildingCheckpoint() {
@@ -555,20 +612,23 @@ export function createTour({ scene, camera, controls, onStep, onFloor, onProgres
     const s = segs[index];
     time = s.t0;
     prevSegIdx = index;
-    floor = null; step = -1;
+    floor = null; step = s.step;
     shownGeomFloor = -1; shownLabelFloor = -1;
     active = true; playing = true; ended = false;
-    inside = 1; climb = 0; camPull = 1; orbit = 0;
+    inside = 0; climb = 0; camPull = 1; orbit = 0;
     controls.enabled = false;
     walker.visible = true;
-    figure.reset(); figure.setHalo(false);
+    figure.reset(); figure.setHalo(true);
+    camera.fov = TOUR_CONFIG.camera.out.fov;
+    camera.updateProjectionMatrix();
     fwd.subVectors(s.b, s.a); fwd.y = 0;
     if (fwd.lengthSq() > 0.00001) fwd.normalize(); else fwd.set(1, 0, 0);
     side.set(fwd.z, 0, -fwd.x);
     walker.rotation.y = Math.atan2(fwd.x, fwd.z);
     walker.position.copy(s.a);
     resetCollisionTelemetry();
-    // Apply only this leg: skipped outdoor speech, stairs and arrival callbacks must never fire.
+    // Start outdoors, silently: do not replay the skipped gate narration or arrival callbacks.
+    // The real door/indoor instruction fires normally when the student reaches it.
     applySegmentAuthority(s, time);
     place(s, 0, 1, 0.016, true);
     camPos = want.clone(); camLook = look.clone();

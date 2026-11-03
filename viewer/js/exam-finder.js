@@ -1,3 +1,4 @@
+import { loadStaticJSON } from './static-data.js?v=static-data-reuse-r30-20261102';
 import { getLanguage, t, english } from './i18n.js?v=tour-building-checkpoint-r29-20261031';
 // «وصلني للجنتي»: a round floating button opens a panel where the student picks their level (الفرقة) then the
 // subject, sees the exam's day, time and building and the list of its rooms, taps the room whose list has their name
@@ -214,7 +215,7 @@ function wire() {
 async function init() {
   if (document.documentElement.classList.contains('embed')) return;
   try {
-    [S.data, S.index] = await Promise.all([DATA, 'data/room_index.json'].map((u) => fetch(u).then((r) => { if (!r.ok) throw new Error(`${u}: ${r.status}`); return r.json(); })));
+    [S.data, S.index] = await Promise.all([DATA, 'data/room_index.json'].map((u) => loadStaticJSON(u)));
   } catch (err) { console.warn('exam rooms not loaded', err); $('exam-toggle').hidden = true; return; }
   const p = load();
   if (S.data.levels.some((l) => l.level === p.level)) { S.level = p.level; if (levelExams(p.level).some((e) => examId(e) === p.exam)) S.exam = p.exam; }

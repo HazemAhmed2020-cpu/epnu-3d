@@ -1,3 +1,4 @@
+import { loadStaticJSON } from './static-data.js?v=static-data-reuse-r30-20261102';
 import { getTimetableLanguage as getLanguage, getLanguage as getApplicationLanguage, english } from './i18n.js?v=tour-building-checkpoint-r29-20261031';
 // Timetable side panel (Arabic, RTL): tabs الترم الأول / الترم التاني, then سنة أولى→رابعة / section / day filters,
 // search, the next class, tapping a row to see its room inside the building, and "وديني" which asks
@@ -100,9 +101,9 @@ function applyTerm(term) {
 
 async function loadData() {
   const [idx, interior, ...termData] = await Promise.all([
-    fetch('data/room_index.json').then((r) => r.json()).catch(() => ({ buildings: {}, rooms: {} })),
-    fetch('data/interiors/bld_e2.json').then((r) => r.json()).catch(() => null),
-    ...TERMS.map((t) => fetch(t.file).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(() => skeleton(t.label))),
+    loadStaticJSON('data/room_index.json').catch(() => ({ buildings: {}, rooms: {} })),
+    loadStaticJSON('data/interiors/bld_e2.json').catch(() => null),
+    ...TERMS.map((t) => loadStaticJSON(t.file).catch(() => skeleton(t.label))),
   ]);
   S.index = idx;
   if (interior) for (const f of interior.floors) S.floorsAr[f.id] = f.name_ar;

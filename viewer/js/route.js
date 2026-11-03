@@ -12,7 +12,7 @@ import {
   roomWallEdges,
   lockerSegments,
   ARCH_CONSTANTS,
-} from './interior.js?v=tour-building-checkpoint-r29-20261031';
+} from './interior.js?v=permanent-door-name-plates-r43-20261103';
 
 const ROUTE_COLOR = 0xff7a1a;
 const OUT_SURFACE_Y = 0.03;   // exact paved plaza surface height for walker shoe contact
@@ -649,7 +649,7 @@ export function createRouter({ scene, getItem, getInterior, net, index }) {
           add(gWalk[wi], gy, climbStep, 0, 'in');
         }
 
-        // 3. Multi-storey tread-by-tread climb inside open shaft with orthogonal doorway & verified East Landings
+        // 3. Multi-storey climb in the shared shaft frame, with front-facing floor doors
         let blocked = false;
         for (let k = 0; k < floorIndex && !blocked; k++) {
           const fk = data.floors[k], fk1 = data.floors[k + 1];
@@ -658,14 +658,14 @@ export function createRouter({ scene, getItem, getInterior, net, index }) {
           const rise = fk1.level - fk.level;
           const prof = stairProfile(stair.rect, rise, data);
           const sp = stairDoorSpec(data, stair);
-          const landX = sp.landingMid[0];
+          const upStair = fk1.rooms.find((x) => x.id === stairId) || stair;
 
           if (k === 0) {
-            // Orthogonal doorway entry cleanly through center of double fire doors onto East Landing
+            // Enter through the fire door, then use the level landing to reach the outgoing flight
             add(sp.outside, fk.level + FLOOR_PATCH_Y, climbStep, k, 'stair_approach');
             add(sp.at, fk.level + FLOOR_PATCH_Y, climbStep, k, 'stair_approach');
             add(sp.landingMid, fk.level + FLOOR_PATCH_Y, climbStep, k, 'stair_approach');
-            add([landX, prof.laneA], fk.level + FLOOR_PATCH_Y, climbStep, k, 'stair_approach');
+            add(prof.entryLanding, fk.level + FLOOR_PATCH_Y, climbStep, k, 'stair_approach');
           }
 
           // Step-by-step switchback ascent along exact tread elevations `fk.level + st.h`
@@ -675,15 +675,19 @@ export function createRouter({ scene, getItem, getInterior, net, index }) {
 
           const landY = fk1.level + FLOOR_PATCH_Y;
           // the upper floor's own stair door (a floor can open its stairwell on another side than the one below)
-          const upSpec = stairDoorSpec(data, fk1.rooms.find((x) => x.id === stairId) || stair);
+          const upSpec = stairDoorSpec(data, upStair);
           if (k + 1 < floorIndex) {
-            // Verified intermediate landing strictly inside solid East Landing (`midOutside === 0`!)
-            add([landX, prof.laneB], landY, climbStep, k + 1, 'landing', { verifiedLanding: k + 1 });
-            add([landX, upSpec.landingMid[1]], landY, climbStep, k + 1, 'landing', { verifiedLanding: k + 1 });
-            add([landX, prof.laneA], landY, climbStep, k + 1, 'landing', { verifiedLanding: k + 1 });
+            // Cross the existing solid landing directly to the next flight, never the floor door.
+            // Use this floor's unchanged shaft frame and the actual next storey rise.
+            const nextRise = data.floors[k + 2].level - fk1.level;
+            const nextProfile = stairProfile(upStair.rect, nextRise, data);
+            const turnAlong = nextProfile.along1 - nextProfile.eastLanding + 0.15;
+            const extra = { verifiedLanding: k + 1, throughFloor: true };
+            add(nextProfile.pointAt(turnAlong, nextProfile.laneB), landY, climbStep, k + 1, 'landing', extra);
+            add(nextProfile.pointAt(turnAlong, nextProfile.laneA), landY, climbStep, k + 1, 'landing', extra);
           } else {
             // Verified destination floor landing -> orthogonal exit through center of double fire doors
-            add([landX, prof.laneB], landY, climbStep, k + 1, 'landing', { verifiedLanding: k + 1 });
+            add(prof.arrivalLanding, landY, climbStep, k + 1, 'landing', { verifiedLanding: k + 1 });
             add(upSpec.landingMid, landY, climbStep, k + 1, 'landing', { verifiedLanding: k + 1 });
             add(upSpec.at, landY, floorStep, k + 1, 'landing', { verifiedLanding: k + 1 });
             add(upSpec.outside, landY, floorStep, k + 1, 'landing', { verifiedLanding: k + 1 });
@@ -726,13 +730,16 @@ export function createRouter({ scene, getItem, getInterior, net, index }) {
     if (req.reverse && track.length > 2) {
       const origKinds = track.map((ptObj) => ptObj.kind);
       const origFloors = track.map((ptObj) => ptObj.floor);
+      const origThrough = track.map((ptObj) => !!ptObj.throughFloor);
       track.reverse();
       origKinds.reverse();
       origFloors.reverse();
+      origThrough.reverse();
       for (let idx = 1; idx < track.length; idx++) {
         // Segment `[idx - 1 -> idx]` corresponds to original forward segment `[origIdx -> origIdx - 1]`
         track[idx].kind = origKinds[idx - 1];
         track[idx].floor = origFloors[idx - 1];
+        track[idx].throughFloor = origThrough[idx - 1];
       }
       steps.length = 0;
       cues.length = 0;
